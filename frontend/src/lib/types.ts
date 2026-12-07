@@ -73,6 +73,12 @@ export interface GenerateBriefRequest {
   client_language: string;
   output_language: string;
   question_language: string;
+  guided_answers?: GuidedAnswers;
+}
+
+export interface GuidedAnswers {
+  version: 1;
+  answers: { question_id: string; question: string; answer: string }[];
 }
 
 export interface GenerateBriefResponse {

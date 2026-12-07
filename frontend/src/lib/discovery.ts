@@ -1,34 +1,113 @@
-export type Question = { id: string; title: string; options?: string[]; multiple?: boolean; hint: string };
+import type { GuidedAnswers } from "./types";
+
+export type Question = { id: string; title: string; options?: string[]; suggestions?: readonly string[]; recommended?: readonly string[]; multiple?: boolean; hint: string };
 export type Answers = Record<string, string[]>;
+
+const HOLD_BEFORE_PAYMENT = "Hold before paying";
+const RESERVE_AFTER_DEPOSIT = "Reserve after a deposit";
+const STAFF_CONFIRMATION = "Request a hold for staff to confirm";
+const lockdownChoices = ["Show it as reserved", "Hide it while reserved"];
+
+export function reservationTest(answers: Answers): string | undefined {
+  const mode = answers.bookings?.[0];
+  const duration = answers.holdDuration?.[0];
+  const visibility = answers.holdVisibility?.[0];
+  if (!lockdownChoices.some(option => option === visibility)) return;
+  const during = visibility === lockdownChoices[0] ? "other shoppers see the item as reserved and cannot reserve it" : "the item is hidden from other shoppers";
+  if (mode === RESERVE_AFTER_DEPOSIT && answerStatus(answers.depositRule) === "recorded") {
+    return `A shopper with an unpaid deposit has no reservation. Once their deposit is received, ${during}.`;
+  }
+  if (mode !== HOLD_BEFORE_PAYMENT && mode !== STAFF_CONFIRMATION) return;
+  const starts = mode === STAFF_CONFIRMATION ? "Once staff confirms a hold" : "Once a shopper reserves an item";
+  if (duration === "When staff releases it") return `${starts}, ${during}. The item becomes available again when staff releases the hold.`;
+  if (duration !== "30 minutes" && duration !== "24 hours") return;
+  return `${starts}, ${during}. After ${duration} without purchase, the item becomes available again.`;
+}
+
+const projectGoals = {
+  "Business website": ["Explain what we offer", "Get more enquiries", "Let customers book a service"],
+  "Online store": ["Help shoppers find the right product", "Let customers order online", "Offer pickup or delivery"],
+  "Portfolio": ["Show examples of my work", "Help people contact me", "Share my experience and services"],
+  "Internal tools and operations": ["Replace a manual process", "Track work in one place", "Manage requests and approvals"],
+  "Community or member platform": ["Help people join", "Share information with members", "Let members book activities"],
+  "Custom application": ["Make a difficult task easier", "Connect people who need to work together", "Help people track something over time"],
+} satisfies Record<string, readonly string[]>;
+
 export function featureOptions(answers: Record<string, string[]>): string[] {
-  const idea = (answers.idea?.[0] ?? "").toLowerCase();
+  const idea = [...(answers.idea ?? []), ...(answers.offer ?? []), ...(answers.catalogue ?? [])].join(" ").toLowerCase();
   const project = answers.project?.[0];
-  const retail = /\b(thrift\w*|jacket\w*|clothes|clothing|fashion|shop|store|sell|ecommerce|e-commerce)\b/.test(idea);
+  const retail = /\b(thrift\w*|jacket\w*|clothes|clothing|shoppers|shop|sell|ecommerce|e-commerce|online store|order online|pickup or delivery)\b/.test(idea);
   const library = /\b(library|libraries|reading room)\b|लाइब्रेरी|पुस्तकालय/.test(idea);
   if (retail || /जैकेट|कपड़े|दुकान|बेचना/.test(idea) || (!library && project === "Online store")) {
-    return ["Browse catalogue", "Search and filters", "Product details", "Shopping cart", "Payments", "Delivery or pickup", "Bookings", "Showcase", "Something else"];
+    return ["Browse catalogue", "Search and filters", "Product details", "Shopping cart", "Payments", "Delivery or pickup", "Bookings", "Product customisation", "Something else"];
   }
-  if (library || project === "Library management website") {
+  if (library) {
     return ["Seat management", "Attendance", "Memberships", "Payments", "Showcase", "Browse catalogue", "Bookings", "Reports", "Something else"];
   }
   if (project === "Portfolio") return ["Showcase", "Contact enquiries", "Bookings", "Something else"];
+  if (project === "Custom application" || project === "Internal tools and operations") {
+    return ["Submit requests", "Review and approve", "Track progress", "Manage records", "Send reminders", "Reports", "Something else"];
+  }
+  if (project === "Community or member platform") return ["Memberships", "Bookings", "Showcase", "Contact enquiries", "Something else"];
   return ["Showcase", "Browse catalogue", "Contact enquiries", "Bookings", "Payments", "Something else"];
 }
-const base: Question[] = [
-  {id:"role",title:"How do you work with technology?",options:["Business owner","Student / CSE engineer","Developer / technical team","Operations / production team"],hint:"This helps us ask questions at the right level of detail."},
-  {id:"project",title:"What are you planning?",options:["Library management website","Online store","Business website","Portfolio","Custom application"],hint:"Choose the closest starting point. You can describe your own project below."},
-  {id:"idea",title:"What should this project help people do?",hint:"Describe your business and what visitors should do. For example, browse thrifted jackets and place an order."}
+
+const customQuestions: Question[] = [
+  { id: "current", title: "How do people do this today?", hint: "Think of the last time someone did it. What did they use?", options: ["Paper or spreadsheets", "Messages or email", "An existing app", "This is a new process"] },
+  { id: "users", title: "Who will use the app?", hint: "Pick who needs access. Add any roles or groups that need a different experience.", options: ["Just me", "My team", "Customers or members", "Partner organisations"], multiple: true },
+  { id: "trigger", title: "What starts the process?", hint: "For example, a person sends a request, adds a record, or reaches a deadline.", options: ["Someone starts it manually", "A request arrives", "A scheduled date or reminder", "A change in another tool"] },
+  { id: "workflow", title: "What happens after that?", hint: "Walk through one example from start to finish. A few short bullets are enough." },
+  { id: "permissions", title: "Who should be able to see or change things?", hint: "Think about who submits, who reviews, and who manages the app.", options: ["Everyone has the same access", "People see only their own work", "Different roles get different access"] },
+  { id: "records", title: "What information should the app remember?", hint: "Name the kinds of records or files. Use examples rather than real personal data.", options: ["Requests and their status", "People or organisations", "Documents or photos", "Dates and activity history"], multiple: true },
+  { id: "exceptions", title: "What should happen if something goes wrong?", hint: "Think about incomplete requests, duplicates, failed actions, or someone needing to undo a change." },
+  { id: "integrations", title: "Does the app need to work with tools you already use?", hint: "Name the tools and what needs to move between them.", options: ["No connections needed", "Import existing records", "Send updates to another tool", "Keep data in sync"] },
+  { id: "priority", title: "What must work on day one?", hint: "Name the essentials and anything that can wait until later." },
+  { id: "success", title: "How will you know the first version is ready?", hint: "Describe one task someone should be able to finish successfully, and what result they should see." },
 ];
+
 export function questionsFor(answers: Record<string,string[]>): Question[] {
   const selected = answers.features ?? [];
-  const questions = [...base, {
+  const category = answers.project?.[0] as keyof typeof projectGoals | undefined;
+  const idea = answers.idea?.[0]?.trim() ?? "";
+  const needsOffer = ["Business website", "Online store"].includes(category ?? "") &&
+    !!idea && idea.split("\n").every(line => category && projectGoals[category].some(goal => goal === line.trim()));
+  const questions: Question[] = [
+    { id: "role", title: "How do you work with technology?", options: ["Business owner", "Student / CSE engineer", "Developer / technical team", "Operations / production team"], hint: "Pick what feels closest to you." },
+    { id: "project", title: "What are you planning?", options: Object.keys(projectGoals), hint: "Choose the closest category. You can explain your idea in the next question." },
+    { id: "idea", title: "What should this project help people do?", suggestions: category ? projectGoals[category] : undefined, hint: "Pick a starting point below or tell us in your own words. A sentence or two is enough." },
+  ];
+  if (needsOffer) {
+    const store = category === "Online store";
+    questions.push({
+      id: "offer",
+      title: store ? "What do you sell?" : "What do you offer?",
+      hint: "Name an example so the next choices fit what you actually do.",
+      suggestions: store ? ["Clothing or accessories", "Food or groceries", "Digital goods"] : ["Professional services", "Physical products", "Workshops or classes"],
+    });
+  }
+  const featureChoices = featureOptions(answers);
+  const intent = [idea, ...(answers.offer ?? [])].join(" ");
+  const suggested = [
+    /\b(brows\w*|catalogue|catalog)\b/i.test(intent) && "Browse catalogue",
+    /\b(reserv\w*|book\w*)\b/i.test(intent) && "Bookings",
+    /\b(pay\w*|deposit)\b/i.test(intent) && "Payments",
+    /\b(customi[sz]\w*|personali[sz]\w*)\b/i.test(intent) && "Product customisation",
+    /\b(enquir\w*|inquir\w*)\b/i.test(intent) && "Contact enquiries",
+  ].filter((choice): choice is string => typeof choice === "string" && featureChoices.includes(choice));
+  questions.push({
     id: "features", title: "What should people be able to do?",
-    options: featureOptions(answers), multiple: true,
-    hint: "Suggested from your project and description. Select the features you want, or add your own.",
-  }];
-  const add = (id:string,title:string,hint:string,options?:string[]) => questions.push({id,title,hint,options});
+    options: [...new Set([...suggested, ...featureChoices])], recommended: suggested, multiple: true,
+    hint: "Choose what fits your idea. You can add anything we missed.",
+  });
+  const add = (id:string,title:string,hint:string,options?:string[],multiple = false) => questions.push({id,title,hint,options,multiple});
+  if (selected.includes("Submit requests")) add("requests", "What should someone include in a request?", "Think about what the next person needs in order to act on it.");
+  if (selected.includes("Review and approve")) add("approval", "Who decides whether a request can go ahead?", "Tell us if more than one person needs to approve it and what happens if they say no.");
+  if (selected.includes("Track progress")) add("trackingStatus", "What progress updates should people see?", "For example, submitted, in progress, waiting on someone, or complete.");
+  if (selected.includes("Manage records")) add("recordChanges", "What should people be able to do with saved records?", "Think about searching, editing, archiving or exporting them.");
+  if (selected.includes("Send reminders")) add("reminders", "When should the app remind someone?", "Tell us who should hear about it, when, and how.");
   if (selected.includes("Search and filters")) add("filters","How should shoppers narrow their search?","For clothing, consider size, price, brand, colour and condition.");
-  if (selected.includes("Product details")) add("productDetails","What should each product page show?","For thrifted items, consider measurements, condition, photos, price and whether each item is unique.");
+  if (selected.includes("Product details")) add("productDetails", "What should each product page show?", "Choose the details customers need before they decide.", ["Photos and price", "Size or measurements", "Condition", "Available stock"], true);
+  if (selected.includes("Product customisation")) add("customisation", "What can a customer customise?", "Add any limits or price changes.", ["Fabric or material", "Colour", "Size or fit", "Personalisation"], true);
   if (selected.includes("Shopping cart")) add("cart","How should shoppers place an order?","Choose the ordering flow you want.",["Add items to a cart and checkout","Enquire before buying","Reserve an item for staff confirmation"]);
   if (selected.includes("Delivery or pickup")) add("fulfilment","How will customers receive their orders?","This determines which address and delivery details the website needs.",["Delivery","Store pickup","Both"]);
   if (selected.includes("Contact enquiries")) add("contact","How should visitors contact you?","Choose the main contact action.",["Enquiry form","WhatsApp","Email or phone"]);
@@ -52,13 +131,36 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
       add("gateway","Do you have a payment gateway preference?","The developer will verify availability and integration details.",["Razorpay","Cashfree","Existing provider","Developer to recommend"]);
     }
   }
-  if(selected.includes("Browse catalogue")) add("catalogue","What can visitors browse?","Describe the items, categories and availability information you want to display.");
+  const context = [...(answers.idea ?? []), ...(answers.offer ?? []), ...(answers.catalogue ?? [])].join(" ");
+  const productContext = /thrift|jacket|clothing|physical products|shoppers|catalogue|online store/i.test(context) || category === "Online store";
+  if (selected.includes("Browse catalogue") && !answers.offer?.[0] && !/thrift|jacket/i.test(idea)) {
+    add("catalogue", "What can visitors browse?", "Give an example of the items or services you want to list.");
+  }
   if(selected.includes("Showcase")) add("showcase","What should the website showcase?","Describe the photos, examples, business information or benefits visitors should see.");
-  if(selected.includes("Bookings")) add("bookings","What can people book?","Describe the resource, duration and cancellation rules you know.");
-  if(selected.includes("Reports")) add("reports","Which reports would help your team?","For example, occupancy, attendance and membership renewals.");
+  if (selected.includes("Bookings")) {
+    if (productContext) {
+      add("bookings", "How should customers reserve a product?", "Choose when the reservation starts.", [HOLD_BEFORE_PAYMENT, RESERVE_AFTER_DEPOSIT, STAFF_CONFIRMATION]);
+      const mode = answers.bookings?.[0];
+      if (mode === RESERVE_AFTER_DEPOSIT) {
+        add("depositRule", "What deposit should a customer pay?", "Enter the amount and currency or the percentage of the item price. Include any refund rule you already know.");
+      }
+      if (mode === HOLD_BEFORE_PAYMENT || mode === STAFF_CONFIRMATION) {
+        add("holdDuration", "When should an unpaid hold expire?", "The item can become available again when the hold ends.", ["30 minutes", "24 hours", "When staff releases it"]);
+      }
+      if ([HOLD_BEFORE_PAYMENT, RESERVE_AFTER_DEPOSIT, STAFF_CONFIRMATION].some(option => option === mode)) {
+        add("holdVisibility", "What should another shopper see during the hold?", "Choose what happens if another shopper tries to reserve the same item.", lockdownChoices);
+      }
+      if (reservationTest(answers)) {
+        add("reservationTest", "Does this reservation test match what you expect?", "Review the test below. You can approve it, or add your own test.", ["Approve this test", "Use my own test"]);
+      }
+    } else add("bookings", "What can people book?", "Add the service, duration or availability if you know it.", ["Appointment or service", "Event or class", "Space or equipment"]);
+  }
+  if(selected.includes("Reports")) add("reports","What would you like a report to tell you?","Name the numbers or events you want to see and who will use the report.");
   if (selected.includes("Product details") || selected.includes("Shopping cart")) {
     add("stock", "How should stock work?", "A one-off jacket needs different availability rules from a product with many sizes.", ["Each item is one of a kind", "Multiple quantities and variants", "Both unique and repeat items"]);
-    add("soldOut", "What happens when an item sells out?", "Define what the next customer should see.", ["Hide sold-out items", "Keep visible with a sold-out label", "Allow a restock request"]);
+    if (answers.stock?.includes("Each item is one of a kind")) {
+      add("soldOut", "What should shoppers see after a one-off item sells?", "Choose how to show its availability.", ["Hide sold-out items", "Keep visible with a sold-out label"]);
+    }
   }
   if (selected.includes("Shopping cart")) {
     add("checkout", "Do customers need an account?", "Choose how much customers must do before placing an order.", ["Guest checkout", "Account required", "Guest checkout with optional account"]);
@@ -66,28 +168,33 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   }
   if (["Delivery", "Both"].includes(answers.fulfilment?.[0]) && selected.includes("Delivery or pickup")) {
     add("deliveryArea", "Where will you deliver, and how are charges calculated?", "Mention cities or pincodes, flat or weight-based charges, and free-delivery thresholds if decided.");
-    add("tracking", "How should customers receive order updates?", "Choose the main notification channel.", ["Email updates", "SMS updates", "WhatsApp updates", "Order status on the website"]);
+
   }
-  if (["Online", "Both"].includes(answers.payment?.[0]) && (selected.includes("Payments") || selected.includes("Memberships"))) {
-    add("paymentFailure", "What should happen if payment fails?", "Clarify whether an order or booking exists before successful payment.", ["Keep selection and let the customer retry", "Create a pending order for staff to follow up", "Release the reservation and start again"]);
-    add("refunds", "How should refunds be handled?", "Explain who approves refunds and whether processing is manual or integrated with the payment provider.");
+
+  if (category === "Custom application" || category === "Internal tools and operations") {
+    for (const item of customQuestions) {
+      questions.push(item);
+      if (item.id === "permissions" && answers.permissions?.includes("Different roles get different access")) {
+        add("roleRules", "What can each role do?", "For example, a team member submits a request and a manager can approve or return it.");
+      }
+      if (item.id === "integrations" && answers.integrations?.some(option => option !== "No connections needed" && option !== "To be confirmed")) {
+        add("integrationDetails", "Which tools should connect, and what should they share?", "Tell us the tool names and the information the app reads or sends.");
+      }
+    }
+    add("deadline", "When do you want to try the first version?", "A rough date is fine. Let us know if it’s for a demo, pilot or launch.");
+    add("budget", "Do you have a budget range in mind?", "A rough range is enough. You can decide later.");
+    return questions;
   }
-  add("users","Who will use the system?","Describe who manages it and who accesses the public website.");
-  add("admin", "What should your team be able to manage?", "Describe daily tasks and which staff can view, create, change or delete records.");
-  add("pages", "Which pages must be included at launch?", "List the pages, including relevant contact, policy and help pages.");
-  add("content", "Who will supply the content?", "Include product photos, copy, prices, logo and any existing records.", ["I will supply all content", "Developer helps prepare content", "Some content exists; the rest needs planning"]);
-  add("design", "What should the experience look and feel like?", "Mention reference websites, colours, brand assets and anything to avoid.");
-  add("accessibility", "Who should the experience work well for?", "Mention languages, mobile devices, keyboard access and any accessibility needs.");
-  add("integrations", "Does it need to connect to any existing tools?", "For example, inventory software, courier services or a spreadsheet. Say none if no connection is needed.");
-  add("privacy", "What customer information do you need to collect?", "Mention who can access it, how long to retain it and any export or deletion needs. Avoid entering real customer data here.");
-  if(["Student / CSE engineer","Developer / technical team"].includes(answers.role?.[0])) {
-    add("technical","Any technical preferences or existing systems?","Optional. Mention a stack, API, authentication method, hosting constraint or existing database.");
-  }
-  add("deadline","When do you need it?","Give a date and clarify whether it is a demo or final launch.");
-  add("budget", "What budget range should the developer plan around?", "A range is enough. You can leave it undecided.");
-  add("launch", "Who will handle launch and ongoing maintenance?", "Include domain, hosting, backups, support and handover expectations.");
-  add("priority", "What must launch first, and what can wait?", "Separate essential features from later improvements.");
-  add("success","How will you decide it is ready?","Describe the tasks that must work before you approve the project.");
+  add("users", "Who is this for?", "Choose your main audience. Add a specific group, such as Gen Z shoppers, if it helps.", ["New customers", "Existing customers or members", "My own team", "Partners"], true);
+  add("pages", "What should be in the first release?", "Choose a starting point and add any pages or features you want at launch.",
+    productContext ? ["Product listings and item details", "Ordering or reservations", "Product customisation"] :
+    ["Home and services", "Enquiry or contact page", "Booking page", "Portfolio or catalogue"], true);
+  add("content", "Who will supply the content?", "Think about text, photos and branding. Add who will approve it, if known.", ["I will supply all content", "Developer helps prepare content", "We will split the work"]);
+  add("deadline", "When do you need it?", "Choose a target or add a date with the year.", ["Within a month", "In the next few months", "No fixed date"]);
+  add("budget", "What budget should we plan around?", "Add an amount or range with its currency if you have one.", ["I have a fixed budget", "I have a rough range", "I need an estimate first"]);
+  add("success", "What should work before you approve it?", "Choose a check, or describe what someone should be able to finish.",
+    productContext ? ["Find an item and see its details", "Complete a test purchase or reservation", "Update stock as staff"] :
+    ["Find the information they need", "Send a test enquiry", "Complete an end-to-end booking", "Approve against the agreed scope"], true);
   return questions;
 }
 
@@ -99,10 +206,18 @@ export function answerStatus(values?: string[]): "missing" | "unconfirmed" | "un
   return "recorded";
 }
 
-export function discoverySource(answers: Answers, questions: Question[]): string {
-  return ["Client discovery answers", ...questions.map(q => {
+export function discoverySubmission(answers: Answers, questions: Question[]) {
+  const guided_answers: GuidedAnswers = { version: 1, answers: questions.flatMap(q => {
     const values = answers[q.id]?.filter(v => v.trim());
     const notes = answers[`${q.id}:notes`]?.filter(v => v.trim()).join(" ");
-    return `${q.title}\n${values?.length ? values.join(", ") : notes ? "Custom answer" : "To be confirmed"}${notes ? `\nClient detail: ${notes}` : ""}`;
-  })].join("\n\n");
+    if (!values?.length && !notes) return [];
+    const approvedTest = q.id === "reservationTest" && values?.includes("Approve this test") ? reservationTest(answers) : undefined;
+    const answer = q.id === "reservationTest"
+      ? approvedTest ?? (values?.includes("To be confirmed") ? "To be confirmed" : notes || "To be confirmed")
+      : (values?.length ? values.join(", ") : "Custom answer") + (notes ? `\nClient detail: ${notes}` : "");
+    const question = q.title.replace(/\s+/g, " ").trim();
+    return [{ question_id: q.id, question, answer }];
+  }) };
+  const request_text = ["Client discovery answers", ...guided_answers.answers.map(entry => `${entry.question}\n${entry.answer}`)].join("\n\n");
+  return { request_text, guided_answers };
 }

@@ -122,7 +122,7 @@ describe("BriefWorkspace", () => {
     render(<BriefWorkspace />);
     fireEvent.click(screen.getByRole("button", {name:"Business owner"}));
     fireEvent.click(screen.getByRole("button", {name:"Continue"}));
-    expect(screen.getByRole("button", {name:"Library management website"})).toBeVisible();
+    expect(screen.getByRole("button", {name:"Internal tools and operations"})).toBeVisible();
   });
 
   it("shows both sides of a blocker and copies the edited question from the review", async () => {

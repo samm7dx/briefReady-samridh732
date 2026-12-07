@@ -2,6 +2,81 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { WebsiteIntake } from "@/components/WebsiteIntake";
+import { questionsFor } from "@/lib/discovery";
+
+it("builds a reservation test from selected rules and clears approval when a rule changes", () => {
+  const onGenerate = vi.fn();
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} onGenerate={onGenerate} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Business owner"); click("Continue");
+  click("Online store"); click("Continue");
+  fireEvent.change(screen.getByRole("textbox", { name: "What should this project help people do?" }), { target: { value: "Shoppers can browse thrifted jackets and reserve one." } });
+  click("Continue");
+  expect(screen.getByRole("button", { name: "Bookings" })).toHaveAttribute("aria-pressed", "false");
+  click("Bookings"); click("Continue");
+  click("Hold before paying"); click("Continue");
+  click("30 minutes"); click("Continue");
+  click("Show it as reserved"); click("Continue");
+  expect(screen.getByText(/After 30 minutes without purchase/)).toBeVisible();
+  click("Approve this test");
+  click("Back"); click("Back");
+  click("24 hours"); click("Continue"); click("Continue");
+  expect(screen.getByRole("button", { name: "Approve this test" })).toHaveAttribute("aria-pressed", "false");
+  click("Approve this test");
+  fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+  expect(onGenerate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  click("Create my developer brief");
+  const [source, guided] = onGenerate.mock.calls[0];
+  expect(source).toContain("After 24 hours without purchase");
+  expect(source).not.toContain("30 minutes");
+  expect(guided.answers).toContainEqual(expect.objectContaining({ question_id: "reservationTest", answer: expect.stringContaining("After 24 hours") }));
+});
+
+it("uses the selected category to offer editable goal suggestions", () => {
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Business owner");
+  click("Continue");
+  expect(screen.queryByRole("button", { name: /library management/i })).toBeNull();
+  click("Business website");
+  click("Continue");
+  expect(screen.queryByRole("button", { name: "Let customers order online" })).toBeNull();
+  click("Get more enquiries");
+  const idea = screen.getByRole("textbox", { name: "What should this project help people do?" });
+  expect(idea).toHaveValue("Get more enquiries");
+  fireEvent.change(idea, { target: { value: "Get more enquiries for my catering business" } });
+  expect(idea).toHaveValue("Get more enquiries for my catering business");
+});
+
+it("gives a custom app at least ten discovery questions and branches on access and integration decisions", () => {
+  const answers = { project: ["Custom application"], idea: ["Coordinate maintenance requests"], features: ["Review and approve"] };
+  const base = questionsFor(answers);
+  expect(base.slice(base.findIndex(question => question.id === "features") + 1).length).toBeGreaterThanOrEqual(10);
+  expect(base.some(question => question.id === "approval")).toBe(true);
+  expect(base.some(question => question.id === "roleRules")).toBe(false);
+  const withDetails = questionsFor({ ...answers, permissions: ["Different roles get different access"], integrations: ["Keep data in sync"] });
+  const ids = withDetails.map(question => question.id);
+  expect(ids[ids.indexOf("permissions") + 1]).toBe("roleRules");
+  expect(ids[ids.indexOf("integrations") + 1]).toBe("integrationDetails");
+});
+
+it("asks what a business offers before suggesting features when its goal is generic", () => {
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Business owner");
+  click("Continue");
+  click("Business website");
+  click("Continue");
+  click("Get more enquiries");
+  click("Continue");
+  fireEvent.change(screen.getByRole("textbox", { name: "What do you offer?" }), { target: { value: "Thrifted jackets sourced outside India" } });
+  click("Continue");
+  click("Bookings");
+  click("Continue");
+  expect(screen.getByRole("button", { name: "Hold before paying" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Appointment or service" })).toBeNull();
+});
 
 it("asks payment channels before gateways and excludes stale dependent answers", () => {
   const onAdd = vi.fn();
@@ -9,9 +84,10 @@ it("asks payment channels before gateways and excludes stale dependent answers",
   const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   click("Business owner");
   click("Continue");
-  click("Library management website");
+  click("Internal tools and operations");
   click("Continue");
-  click("Decide later");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "A library with reading rooms" } });
+  click("Continue");
   click("Memberships");
   click("Continue");
   click("Decide later");

@@ -10,7 +10,7 @@ import {
   formatQuestionsSection,
 } from "@/lib/clipboard";
 import { countCodePoints, utf8ByteLength } from "@/lib/offsets";
-import type { GenerateBriefResponse, LocalWorkspaceState } from "@/lib/types";
+import type { GenerateBriefResponse, GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 import { BeforeYouQuote } from "./BeforeYouQuote";
 import { FindingCard } from "./FindingCard";
 import { WebsiteIntake } from "./WebsiteIntake";
@@ -78,6 +78,7 @@ export function BriefWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
   const requestInputRef = useRef<HTMLTextAreaElement>(null);
   const evidenceTriggerRef = useRef<HTMLElement | null>(null);
+  const guidedSourceRef = useRef<{ source: string; answers: GuidedAnswers } | null>(null);
 
   const codePointCount = countCodePoints(requestText);
   const byteCount = utf8ByteLength(requestText);
@@ -115,12 +116,15 @@ export function BriefWorkspace() {
     setCopyStatus(null);
 
     try {
+      const guided = guidedSourceRef.current;
+      const guidedAnswers = guided && (source === guided.source || source.startsWith(`${guided.source}\n\nClient clarification:\n`)) ? guided.answers : undefined;
       const result = await generateBrief(
         {
           request_text: source,
           client_language: "und",
           output_language: "en",
           question_language: "und",
+          ...(guidedAnswers ? { guided_answers: guidedAnswers } : {}),
         },
         controller.signal
       );
@@ -276,7 +280,8 @@ export function BriefWorkspace() {
           setErrorState(null);
           requestInputRef.current?.focus();
         }}
-        onGenerate={(text) => {
+        onGenerate={(text, answers) => {
+          guidedSourceRef.current = { source: text, answers };
           setRequestText(text);
           setErrorState(null);
           void submitAnalysis(text);
