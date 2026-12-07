@@ -1,14 +1,14 @@
 # BriefReady technical plan
 
-**Status:** Proposed implementation plan following the guided intake and brief review. The existing application and Round 2 traceability matrix remain the baseline for judging delivered work.
+**Status:** The first guided workflow is implemented. The remaining work below describes the target design.
 
 The first implementation covers retail reservations. The client selects when a hold starts and what other shoppers see, then reviews a proposed acceptance check. Changing a rule clears the earlier test approval. The guided request carries stable question IDs, and the backend validates those answers against the transcript before it builds evidence. The local browser verification used the mock provider.
 
 ## What needs to change
 
-The jacket demo exposed the main design problem. The interview knows the client picked catalogue browsing and supplied a budget. The backend receives a text transcript and has to rediscover those decisions. Today, `discovery.ts` chooses branches and assigns some statuses, `guided.py` recognizes selected English question headings, and the brief pipeline classifies findings again. A wording edit can change what the backend recognizes. The latest regression fixes the pasted example, but the next unusual workflow can expose another gap.
+The original jacket demo exposed a design problem. The interview knew the client picked catalogue browsing and supplied a budget, but the backend had to infer both from a text transcript. The guided path now sends stable question IDs with the transcript, so known decisions survive changes to prompt wording. Older pasted transcripts still use the English heading parser. Option values are currently stored as answer text, and broader decision coverage remains open.
 
-Two related problems remain. The interview uses positional navigation and clears groups of answers when context changes. It has no explicit dependency between a decision and the questions that depend on it. Also, gap review invokes full brief generation. Clicking through review twice can call the provider twice for the same source, even though the built-in choices and exact evidence are already available. The local preview exercises the mock provider. Live Gemini performance, transcription on the target device, and clean-browser deployment are separate verification tasks.
+The interview now navigates by question ID. Reservation inputs invalidate their dependent test, while changes to the overall project still clear broader sets of answers. Applying that dependency handling across the intake remains open. Gap review reuses the current analysis for an unchanged transcript within the review screen. Final generation still makes a separate analysis request. Live Gemini generation, transcription on the target device, and clean-browser deployment are separate verification tasks.
 
 ## Target architecture
 
@@ -27,8 +27,8 @@ For example, “Reserve an item” creates questions about hold duration, releas
 
 ## Implementation order
 
-1. **Stabilize the guided answer contract.** Add a separate, versioned guided payload alongside the existing paste-only contract. Validate IDs, option membership, answer bounds, dependency applicability, and transcript references in FastAPI. Migrate the jacket and service-booking paths first. Keep the old transcript parser for legacy input. Gate this on unchanged original-text highlighting and equivalent output after renaming a prompt.
-2. **Use one question queue.** Route by question ID. Use dependency rules to keep unrelated answers when a client changes an earlier choice. Keep the short default path and the deeper custom path. Review should surface up to three relevant questions per pass, with remaining items visible in the notebook. Gate this on generic website, service booking, retail reservation, and custom approval walkthroughs.
+1. **Extend the guided answer contract.** The versioned metadata, unique question IDs, transcript validation, legacy parser, and reservation path have shipped. Add stable option IDs and validate option membership and dependencies for additional workflows, starting with service booking. Gate this on unchanged source quotes and equivalent output after renaming a prompt.
+2. **Extend dependency handling.** Keep unrelated answers when a client changes an earlier choice. Retain the short default path and the deeper custom path. Check for up to three relevant follow-ups in one review pass and leave remaining items visible in the notebook. Verify the generic website, service booking, retail reservation, and custom approval walkthroughs.
 3. **Compose the handoff from decisions.** Build a compact first-release scope, a workflow with alternate outcomes, ownership, and concrete acceptance checks. Quote the supporting answers. Show missing amounts, units, currencies, or dates as precise gaps. Reuse analysis only while it matches the current answer revision. Gemini can propose interpretations of free text and extra questions. Backend validation remains responsible for evidence, conflicts, and what counts as confirmed.
 4. **Prove the release.** Run the same fixture set against mock and the configured live provider, on an authorized tier. Record results by mode. Verify a fresh browser can complete generation, evidence highlighting, editing, and copy on the actual demo URL. Verify voice on the target device separately. Use typed input for the core demo if live speech does not pass.
 

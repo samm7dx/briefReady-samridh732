@@ -1,0 +1,38 @@
+# BriefReady
+
+BriefReady turns a rough client request into an editable developer brief. Clients can paste an existing message or answer guided questions. Developers see what the client stated, what needs clarification, and which original words support each finding.
+
+## Run locally on Windows
+
+From the repository root, with Python 3.11+ and Node.js installed:
+
+```powershell
+python -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm --prefix frontend ci
+.\run-mock.ps1
+```
+
+Open `http://localhost:3000`. The API runs on `http://localhost:8000` and `/health` reports `provider: mock`. Mock mode uses deterministic examples and needs no API key. See the [launcher guide](DEV_SCRIPTS_README.md) for Gemini setup, port changes, and test commands.
+
+## Try the guided demo
+
+1. Choose **Online store** and enter “Customers should browse thrifted jackets and reserve one.”
+2. Select **Browse catalogue** and **Bookings**. Choose **Hold before paying**, **30 minutes**, and **Show it as reserved**.
+3. Review the proposed test. It checks that a second shopper sees the item as reserved and that the item becomes available again after 30 minutes without purchase. Approve it or supply your own test. Changing a reservation rule clears its test approval.
+4. Open **Review answers** to revisit anything open or run **Check for gaps**. Confirm the recorded decisions and create the brief. Open a confirmed finding and select its quote to inspect the underlying source. Edit or copy the draft when it is ready to share.
+
+The notebook separates recorded answers from unfinished decisions. The final brief preserves the Round 2 **Confirmed**, **Unclear**, and **Missing** categories, with a prioritized follow-up list and a deliverables checklist. **Confirmed** refers to evidence in the request. A test becomes an approved client decision only when the client accepts it.
+
+## How it works
+
+Next.js runs the interview and keeps temporary answers in browser memory. FastAPI validates the submitted transcript and its optional stable question IDs. The mock or Gemini provider proposes findings, and backend rules verify exact source quotes, compute Unicode offsets, flag supported contradictions, and compose the draft. Paste-only requests use the same API without guided metadata.
+
+Initial suggestions and question branches use project categories, keywords, and recorded choices. Retail reservations have the deepest coverage for test approval. Voice input uses browser speech recognition when available. Clients can correct the transcript before using it, type directly, or use device dictation. On Windows, **Use device dictation** focuses the field for **Win + H**. Speech audio may be handled by the browser or operating system's speech service.
+
+## Verification and project documents
+
+- [Development log](docs/DEVELOPMENT_LOG.md) records verification and known limitations. The guided demo was verified locally with mock analysis. Live Gemini generation for this flow, live microphone transcription, and a public deployment are separate checks.
+- [API contract](docs/API_CONTRACT.md) covers generation, guided answers, evidence, and errors.
+- [Technical plan](docs/TECHNICAL_PLAN.md) describes the implemented reservation workflow and remaining engineering work.
+- [Round 2 traceability](docs/ROUND2_REQUIREMENTS_TRACEABILITY.md) maps the app to the hackathon requirements. The original [problem statement](BriefReady_Problem_Statement.pdf) and [Round 1 plan](<BriefReady_Round1_The_Plan (1).pdf>) are included in the repository.

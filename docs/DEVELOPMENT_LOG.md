@@ -216,3 +216,11 @@
 - Added retail follow-up questions. Changing the project or description clears dependent answers so earlier library decisions cannot appear in a retail brief.
 - Verified with 11 frontend tests, TypeScript and ESLint. Regression tests cover jacket-thrifting suggestions, retail follow-ups, payment branching and removal of stale library answers. Updated the local preview on port 3051.
 - Context matching currently uses explicit keyword rules and project categories, not AI interpretation of arbitrary descriptions.
+
+## 2026-12-08 — Adaptive discovery and reservation acceptance
+
+- Added broad project categories, editable goal suggestions, a shorter website flow and a deeper custom app flow. Recommendations use the selected category and the client’s description. Gap review offers up to three follow-ups per pass.
+- Added a retail reservation workflow. The client can choose when a hold starts, what other shoppers see, and how an unpaid hold ends where applicable. The review proposes an acceptance check from recorded choices. Editing a contributing choice clears its approval.
+- Added optional guided metadata with stable question IDs. FastAPI validates the metadata against the transcript and computes source evidence offsets. Paste-only input is still supported. The jacket example retained the launch scope and content ownership and asked about the currency and final acceptance check.
+- Added browser dictation, editable transcripts, optional question read-aloud and device dictation fallback. Automated speech tests use simulated recognition. Live microphone behaviour and dialect coverage remain unverified.
+- Verification for this implementation recorded 49 backend tests and 18 frontend tests passing, plus TypeScript and ESLint. A local browser walkthrough with the mock provider reached the approved reservation test in the brief. Live Gemini generation and a judge-accessible deployment remain separate checks.

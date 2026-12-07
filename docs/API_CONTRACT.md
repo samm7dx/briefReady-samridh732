@@ -149,11 +149,21 @@ class ReviewItem(StrictModel):
     message: ShortText
     related_finding_id: Id | None = None
 
+class GuidedAnswer(StrictModel):
+    question_id: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")]
+    question: Annotated[str, StringConstraints(min_length=1, max_length=500, pattern=r"^[^\r\n]+$")]
+    answer: Annotated[str, StringConstraints(min_length=1, max_length=3000)]
+
+class GuidedAnswers(StrictModel):
+    version: Literal[1]
+    answers: list[GuidedAnswer] = Field(max_length=80)
+
 class GenerateBriefRequest(StrictModel):
     request_text: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
     client_language: LanguageTag = "und"
     output_language: LanguageTag = "en"
     question_language: LanguageTag = "und"
+    guided_answers: GuidedAnswers | None = None
 
     @model_validator(mode="after")
     def validate_source(self):
@@ -161,6 +171,15 @@ class GenerateBriefRequest(StrictModel):
             raise ValueError("request_text must contain non-whitespace text")
         if len(self.request_text.encode("utf-8")) > 48 * 1024:
             raise ValueError("request_text exceeds UTF-8 byte limit")
+        if self.guided_answers is not None:
+            entries = self.guided_answers.answers
+            if len({entry.question_id for entry in entries}) != len(entries):
+                raise ValueError("guided answer IDs must be unique")
+            transcript = "\n\n".join(["Client discovery answers", *(
+                f"{entry.question}\n{entry.answer}" for entry in entries
+            )])
+            if self.request_text != transcript and not self.request_text.startswith(transcript + "\n\nClient clarification:\n"):
+                raise ValueError("guided answers must match the original request")
         return self
 
 class GenerateBriefResponse(StrictModel):
