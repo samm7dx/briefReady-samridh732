@@ -15,6 +15,7 @@ from app.schemas.brief import GenerateBriefRequest, GenerateBriefResponse
 from app.schemas.errors import BriefReadyAPIError
 from app.services.composer import compose_brief_response
 from app.services.evidence import verify_candidate_findings
+from app.services.guided import guided_findings, guided_open_decisions
 from app.services.input_guard import validate_and_prepare_input
 from app.services.rules_engine import apply_deterministic_rules
 
@@ -105,5 +106,17 @@ async def run_analysis_pipeline(
     )
     candidates = await _call_provider_with_retry(provider, extraction_input, timeout_seconds)
     verification = verify_candidate_findings(prepared.original_request, candidates.findings)
-    ruled_findings = apply_deterministic_rules(prepared.original_request, verification.findings)
+    explicit_answers = guided_findings(prepared.original_request, request.guided_answers)
+    provider_findings = [
+        finding for finding in verification.findings
+        if finding.category != "confirmed" or not any(
+            reply.field_id == finding.field_id and any(
+                provider_quote.quote and provider_quote.quote in (reply.evidence[0].quote or "")
+                for provider_quote in finding.evidence
+            ) for reply in explicit_answers
+        )
+    ]
+    ruled_findings = apply_deterministic_rules(
+        prepared.original_request, [*explicit_answers, *provider_findings, *guided_open_decisions(request.guided_answers)],
+    )
     return compose_brief_response(prepared, ruled_findings, verification.review_items)

@@ -23,6 +23,7 @@ All limits below are team engineering decisions, not organizer requirements:
 | Constraint | Frozen limit |
 |---|---:|
 | `request_text` | 1–12,000 Unicode code points; reject empty/whitespace-only |
+| `guided_answers` | Optional versioned metadata for guided intake. Paste-only requests can omit it. |
 | Request bytes | 48 KiB UTF-8 maximum |
 | Language tags | BCP 47-like tag, 2–35 ASCII characters; allow `und`; values are metadata, not proof of support |
 | Findings | At most 60 total; at most 30 per category |
@@ -220,6 +221,12 @@ This catalogue is based on Round 1 p. 2 and examples on pp. 5–6. Field IDs and
 Rules: (1) emit a Missing finding only for applicable fields with no direct statement; (2) an applicable field with vague or conflicting statements is Unclear, not Missing; (3) do not create a Missing finding solely because a field is commonly useful; (4) each emitted missing field gets a catalogue evidence object and “To be confirmed”; (5) keep a concise deterministic relevance reason; (6) field inference itself is a bounded heuristic and must be reported as a limitation.
 
 ## 5. Complete request and response examples
+
+### Guided intake metadata
+
+The optional `guided_answers` object has `version: 1` and an ordered `answers` array. Each entry contains a unique `question_id`, the displayed one-line `question`, and the recorded `answer`. The transcript starts with `Client discovery answers` and separates each question/answer block by a blank line. The API validates the reconstructed transcript against `request_text`. It also accepts a subsequent clarification appended under `Client clarification:`.
+
+The backend maps recognized decisions by stable ID and computes Unicode evidence offsets from the matching transcript. The payload supplies neither evidence offsets nor trust classifications. A proposed reservation test enters the transcript only after the client records an approved or custom test.
 
 ### Request
 

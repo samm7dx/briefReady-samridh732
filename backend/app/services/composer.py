@@ -16,6 +16,9 @@ from app.services.input_guard import PreparedInput
 from app.services.rules_engine import NINE_FIELD_CATALOGUE
 
 _FIELD_PRIORITY: dict[str, tuple[str, str]] = {
+    "reservation_expiry": ("P1", "Determines when an item can be reserved again."),
+    "reservation_visibility": ("P1", "Determines what other shoppers can do during a hold."),
+    "reservation_deposit": ("P1", "Determines when a paid reservation can start."),
     "pages_scope": ("P1", "Blocks scope and estimation."),
     "dates": ("P1", "Blocks schedule planning."),
     "responsibilities": ("P1", "Blocks handoff and ownership."),
@@ -28,6 +31,9 @@ _FIELD_PRIORITY: dict[str, tuple[str, str]] = {
 }
 
 _QUESTION_TEMPLATES: dict[str, str] = {
+    "reservation_expiry": "When should an unpaid hold expire?",
+    "reservation_visibility": "What should another shopper see during the hold?",
+    "reservation_deposit": "What deposit should a customer pay?",
     "deliverables": "What specific product or deliverable should be built?",
     "pages_scope": "Which pages, screens, or core modules must be included?",
     "dates": "What target delivery date should we plan for?",
@@ -173,6 +179,15 @@ def compose_brief_response(
                     field_id, f"Can you clarify the requirements for {field_id.replace('_', ' ')}?"
                 ),
             )
+            if field_id == "budget" and any(f.title == "Budget currency unclear" for f in u_findings):
+                q_text = "What currency is that budget in?"
+            if field_id == "definition_of_done" and any(f.description.casefold() == "testing" for f in u_findings):
+                q_text = "What should a user be able to finish in the final test?"
+            if field_id == "responsibilities" and any(
+                f.category == FindingCategory.CONFIRMED and f.id.startswith("f-guided-")
+                for f in by_field.get("content_assets", [])
+            ):
+                q_text = "Who will handle launch and ongoing maintenance?"
 
         candidate_questions.append(
             (
