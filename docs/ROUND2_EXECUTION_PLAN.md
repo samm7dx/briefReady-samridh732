@@ -1,5 +1,7 @@
 # BriefReady Round 2 Execution Plan
 
+For the current architecture review, guided-intake design, and next implementation order, see [BriefReady technical plan](TECHNICAL_PLAN.md). This document records the original Round 2 delivery milestones.
+
 **Owner:** Samridh Raj (solo developer)  
 **Round 2 window supplied by team:** 5 Dec 2026, 10:00 AM IST – 8 Dec 2026, 10:00 AM IST  
 **Planning status:** Batches 1–2 implemented and verified. Batch 3 in progress.  
