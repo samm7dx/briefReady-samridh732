@@ -1,0 +1,300 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BriefWorkspace } from "@/components/BriefWorkspace";
+import type { GenerateBriefResponse } from "@/lib/types";
+
+const SAMPLE_RESPONSE: GenerateBriefResponse = {
+  contract_version: "1.0.0",
+  original_request: "🚀 Build a modern website quickly.",
+  client_language: "en",
+  output_language: "en",
+  question_language: "en",
+  findings: [
+    {
+      id: "f-website",
+      category: "confirmed",
+      state: "verified",
+      field_id: "deliverables",
+      title: "Website requested",
+      description: "The request asks for a website.",
+      rationale: "Explicit deliverable.",
+      evidence: [
+        {
+          kind: "source_quote",
+          quote: "website",
+          start: 17,
+          end: 24,
+          source: "original_request",
+        },
+      ],
+      conflict_group_id: null,
+    },
+    {
+      id: "f-modern",
+      category: "unclear",
+      state: "needs_review",
+      field_id: "features_constraints",
+      title: "Style direction is vague",
+      description: "Modern has no visual examples.",
+      rationale: "Clarify style.",
+      evidence: [
+        {
+          kind: "source_quote",
+          quote: "modern",
+          start: 10,
+          end: 16,
+          source: "original_request",
+        },
+      ],
+      conflict_group_id: null,
+    },
+    {
+      id: "f-pages",
+      category: "missing",
+      state: "needs_review",
+      field_id: "pages_scope",
+      title: "Pages and scope",
+      description: "To be confirmed",
+      rationale: "No pages stated.",
+      evidence: [
+        {
+          kind: "catalogue",
+          quote: null,
+          start: null,
+          end: null,
+          source: "catalogue",
+        },
+      ],
+      conflict_group_id: null,
+    },
+  ],
+  editable_brief: {
+    title: "Project brief",
+    draft_label: "Draft — review before sharing",
+    fields: [
+      {
+        id: "bf-deliverable",
+        label: "Deliverable",
+        value: "Website",
+        status: "confirmed",
+        source_finding_ids: ["f-website"],
+      },
+      {
+        id: "bf-pages",
+        label: "Pages and scope",
+        value: "To be confirmed",
+        status: "to_be_confirmed",
+        source_finding_ids: ["f-pages"],
+      },
+    ],
+    deliverable_ids: ["d-1"],
+    question_ids: ["q-pages"],
+  },
+  deliverables: [
+    {
+      id: "d-1",
+      title: "Build the requested website",
+      description: "Website is explicitly requested.",
+      source_finding_ids: ["f-website"],
+      kind: "confirmed_scope",
+      initial_checked: false,
+    },
+  ],
+  client_questions: [
+    {
+      id: "q-pages",
+      text: "Which pages must the website include?",
+      linked_finding_ids: ["f-pages"],
+      priority: "P1",
+      priority_reason: "Blocks scope and estimation.",
+    },
+  ],
+  review_items: [],
+};
+
+describe("BriefWorkspace", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("starts discovery with role and branches to project selection", () => {
+    render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", {name:"Business owner"}));
+    fireEvent.click(screen.getByRole("button", {name:"Continue"}));
+    expect(screen.getByRole("button", {name:"Library management website"})).toBeVisible();
+  });
+
+  it("shows both sides of a blocker and copies the edited question from the review", async () => {
+    const original = "Launch on 15 Dec. Launch on 20 Dec.";
+    const conflict = {
+      ...SAMPLE_RESPONSE.findings[1],
+      id: "f-dates",
+      field_id: "dates",
+      title: "Conflicting launch dates",
+      conflict_group_id: "launch-date",
+      evidence: ["15 Dec", "20 Dec"].map((quote) => ({
+        kind: "source_quote" as const,
+        quote,
+        start: original.indexOf(quote),
+        end: original.indexOf(quote) + quote.length,
+        source: "original_request" as const,
+      })),
+    };
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      ...SAMPLE_RESPONSE,
+      original_request: original,
+      findings: [conflict],
+      client_questions: [{
+        ...SAMPLE_RESPONSE.client_questions[0],
+        linked_finding_ids: [conflict.id],
+        text: "Which date is the launch date?",
+      }],
+    })));
+
+    render(<BriefWorkspace />);
+    fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: original } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+    const review = within(await screen.findByRole("region", { name: "Before you quote" }));
+    expect(review.getByRole("button", { name: /View source for .*15 Dec/ })).toBeVisible();
+    const secondQuote = review.getByRole("button", { name: /View source for .*20 Dec/ });
+    secondQuote.focus();
+    fireEvent.click(secondQuote);
+    expect(screen.getByTestId("highlighted-evidence-span")).toHaveTextContent("20 Dec");
+    expect(screen.getByTestId("highlighted-evidence-span")).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Back to finding" }));
+    expect(secondQuote).toHaveFocus();
+
+    fireEvent.change(screen.getByLabelText("Edit question q-pages"), { target: { value: "Is launch on 15 or 20 December?" } });
+    fireEvent.click(review.getByRole("button", { name: "Copy question" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Is launch on 15 or 20 December?"));
+  });
+
+  it("rejects whitespace-only input without calling backend", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(<BriefWorkspace />);
+
+    const textarea = screen.getByLabelText("Client Project Request");
+    fireEvent.change(textarea, { target: { value: "   \n  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "CLIENT_EMPTY_INPUT"
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("completes generate, evidence highlight, edit transitions, checklist, and copy", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(SAMPLE_RESPONSE), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<BriefWorkspace />);
+
+    fireEvent.change(screen.getByLabelText("Client Project Request"), {
+      target: { value: "🚀 Build a modern website quickly." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+
+    expect(
+      await screen.findByText("Draft — review before sharing")
+    ).toBeInTheDocument();
+
+    document.querySelectorAll("details").forEach(detail => { detail.open = true; });
+    // Evidence highlight works with non-BMP emoji prefix
+    fireEvent.click(screen.getByRole("button", { name: /Quote: “website”/ }));
+    expect(screen.getByTestId("highlighted-evidence-span")).toHaveTextContent(
+      "website"
+    );
+
+    // Edit brief field -> loses confirmed status
+    const delivInput = screen.getByLabelText("Deliverable");
+    fireEvent.change(delivInput, { target: { value: "5-page Marketing Site" } });
+    expect(screen.getByTestId("field-status-bf-deliverable")).toHaveTextContent(
+      "User edited"
+    );
+
+    // Edit confirmed finding -> moves out of Confirmed and becomes user_edited
+    const confirmedCard = screen.getByTestId("finding-card-f-website");
+    fireEvent.click(confirmedCard.querySelector("button:nth-of-type(1)")!);
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Custom edited scope" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    expect(screen.getByText("User edited (unverified)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Original source evidence; interpretation edited")
+    ).toBeInTheDocument();
+
+    // Original request remains untouched
+    expect(screen.getByTestId("original-request-text")).toHaveTextContent(
+      "🚀 Build a modern website quickly."
+    );
+
+    // Toggle checklist and edit question
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.change(screen.getByLabelText("Edit question q-pages"), {
+      target: { value: "Which exact 5 pages are needed?" },
+    });
+
+    // Copy complete brief reflects edits and checklist
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy Complete Brief" })
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toContain("5-page Marketing Site");
+    expect(copied).toContain("[x] Build the requested website");
+    expect(copied).toContain("Which exact 5 pages are needed?");
+    expect(copied).toContain("🚀 Build a modern website quickly.");
+  });
+
+  it("preserves input on API error and supports retry", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "PROVIDER_TIMEOUT",
+              message: "The analysis service took too long. Please retry.",
+              retryable: true,
+              request_id: "req-1234",
+            },
+          }),
+          { status: 504, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(SAMPLE_RESPONSE), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<BriefWorkspace />);
+    const textarea = screen.getByLabelText("Client Project Request");
+    fireEvent.change(textarea, {
+      target: { value: "🚀 Build a modern website quickly." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("PROVIDER_TIMEOUT");
+    expect(textarea).toHaveValue("🚀 Build a modern website quickly.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Draft — review before sharing")
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
