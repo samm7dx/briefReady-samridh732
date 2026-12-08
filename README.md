@@ -24,10 +24,9 @@ From the repository root, with Python 3.11+ and Node.js installed:
 python -m venv backend/.venv
 .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
-.\run-mock.ps1
 ```
 
-Open `http://localhost:3000`. The API runs on `http://localhost:8000` and `/health` reports `provider: mock`. Mock mode uses deterministic examples and needs no API key. See the [launcher guide](docs/DEVELOPMENT.md) for Gemini setup, port changes, and test commands.
+Start the API and frontend in two terminals using the [development guide](docs/DEVELOPMENT.md). Mock mode uses deterministic examples without an API key.
 
 ## Try the guided demo
 
