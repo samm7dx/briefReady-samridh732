@@ -1,12 +1,14 @@
 # BriefReady
 
+**[Open the live Render app](https://briefready-samridh732.onrender.com)** · **[Read the Round 2 submission PDF](docs/hackathon/briefready-round-2-the-build.pdf)**
+
 BriefReady turns a rough client request into an editable developer brief. Clients can paste an existing message or answer guided questions. Developers see what the client stated, what needs clarification, and which original words support each finding.
 
 ## Live Round 2 demo
 
-[Open BriefReady on Render](https://briefready-samridh732.onrender.com)
-
 No account is required. The public demo uses deterministic mock analysis. The [health endpoint](https://briefready-samridh732.onrender.com/health) reports the active provider. The first visit after inactivity can take about a minute on the free plan. [Render Free plan limits](https://render.com/docs/free)
+
+To try the core flow, open **Paste a message**, enter “Build a modern website quickly,” and select **Generate Brief**. Review the quoted evidence, then edit and copy the draft.
 
 ## Deploy your own copy
 
@@ -50,7 +52,7 @@ Initial suggestions and question branches use project categories, keywords, and 
 | [frontend/](frontend/) | Next.js interview, notebook, and brief review |
 | [backend/](backend/) | FastAPI endpoints, analysis providers, and source evidence checks |
 | [docs/](docs/) | Setup, API contract, technical plan, and development log |
-| [docs/hackathon/](docs/hackathon/) | Original PDFs and Round 2 planning and traceability |
+| [docs/hackathon/](docs/hackathon/) | Official challenge, Round 1 proposal, and final Round 2 submission |
 
 - [Development log](docs/DEVELOPMENT_LOG.md) records local verification and known limitations. The public Render homepage, health endpoint, and mock generation API have been verified. The guided walkthrough was exercised locally. Hosted Gemini generation and physical microphone transcription remain unverified.
 - [API contract](docs/API_CONTRACT.md) covers generation, guided answers, evidence, and errors.

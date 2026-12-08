@@ -1,11 +1,12 @@
 # Hackathon documents
 
-The original PDFs are the source for the problem and Round 1 proposal. The Round 2 documents record the team's implementation plan and how it maps to those sources.
+The official challenge and Round 1 proposal provide the baseline. The Round 2 submission documents the deployed build, test evidence, and commitments for Round 3.
 
 | Document | Purpose |
 |---|---|
 | [Problem statement](briefready-problem-statement.pdf) | Original challenge and submission requirements |
 | [Round 1 plan](briefready-round-1-plan.pdf) | Original proposal and commitments |
+| [Round 2 submission](briefready-round-2-the-build.pdf) | Deployed demo, architecture diagrams, test evidence, judging criteria, and three Round 3 commitments |
 | [Round 2 execution plan](ROUND2_EXECUTION_PLAN.md) | Delivery milestones and release checklist |
 | [Round 2 traceability](ROUND2_REQUIREMENTS_TRACEABILITY.md) | Requirements, implementation, and acceptance evidence |
 | [Round 2 open decisions](ROUND2_OPEN_DECISIONS.md) | Decisions, limits, and verification still needed |
