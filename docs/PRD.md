@@ -6,7 +6,7 @@
 **Team:** samridh732  
 **Participant and sole developer:** Samridh Raj  
 **Round 2 window supplied by the team:** 5 December 2026, 10:00 AM IST to 8 December 2026, 10:00 AM IST  
-**Document basis:** `BriefReady_Problem_Statement.pdf` (4 pages) and `BriefReady_Round1_The_Plan (1).pdf` (12 pages). Page citations refer to the printed PDF page numbers.
+**Document basis:** [problem statement](hackathon/briefready-problem-statement.pdf) (4 pages) and [Round 1 plan](hackathon/briefready-round-1-plan.pdf) (12 pages). Page citations refer to the printed PDF page numbers.
 
 > **Product principle:** Never present an AI-generated assumption as a confirmed client requirement.
 
@@ -22,7 +22,7 @@ The product will use an AI model to propose structured candidate findings. Deter
 
 ### 2.1 Official requirements verified in the local problem statement
 
-`BriefReady_Problem_Statement.pdf`, p. 1, specifies a website that accepts one pasted request and returns an editable brief that separates confirmed, unclear, and missing information, quotes the original request, provides a deliverables checklist and client questions, and permits editing and copying. It says no integrations are required.
+[problem statement](hackathon/briefready-problem-statement.pdf), p. 1, specifies a website that accepts one pasted request and returns an editable brief that separates confirmed, unclear, and missing information, quotes the original request, provides a deliverables checklist and client questions, and permits editing and copying. It says no integrations are required.
 
 The same PDF, p. 2, requires a Round 2 functional product/prototype or demonstrable MVP, a public or judge-accessible repository unless otherwise approved, a deployed link/installation package/clear demonstration, architecture and technical decisions, disclosure of APIs/models/data/libraries/templates/external services, testing or structured feedback where reasonably available, and team contribution statements.
 
@@ -41,7 +41,7 @@ General event rules on p. 4 require work to occur during the applicable build wi
 
 ### 2.2 Round 1 commitments
 
-The Round 1 plan (`BriefReady_Round1_The_Plan (1).pdf`) records the following commitments:
+The Round 1 plan ([Round 1 plan](hackathon/briefready-round-1-plan.pdf)) records the following commitments:
 
 - **I1 — Verified evidence links:** code-verifiable quotes and source offsets; downgrade unsupported findings; visibly report downgrades. Core trust promise; never cut (pp. 5–8).
 - **I2 — Ranked client questions:** up to seven questions linked to unresolved findings, ranked P1/P2/P3 by a fixed impact rubric, editable and copyable; never re-ask confirmed facts (p. 7).
@@ -65,7 +65,7 @@ This is a new agreed Round 2 scope addition, not an original Round 1 commitment.
 
 ## 3. Problem, vision, and outcomes
 
-Freelancers and small teams receive client requests in informal messages that may omit scope, pages, features, content ownership, deadlines, responsibilities, budget, or definition of done. Guessing can cause mismatched expectations and rework. The official brief uses “Build a modern website quickly” as an example of underspecified input (`BriefReady_Problem_Statement.pdf`, p. 1).
+Freelancers and small teams receive client requests in informal messages that may omit scope, pages, features, content ownership, deadlines, responsibilities, budget, or definition of done. Guessing can cause mismatched expectations and rework. The official brief uses “Build a modern website quickly” as an example of underspecified input ([problem statement](hackathon/briefready-problem-statement.pdf), p. 1).
 
 **Vision:** Give clients a low-friction way to describe a digital project in familiar language and give developers a grounded, reviewable starting brief without turning assumptions into facts.
 
@@ -473,16 +473,16 @@ These preserve the Round 1 names and direction. Round 2 implementation status mu
 
 ## 16. Round 2 submission and reporting
 
-The official PDF lists Round 2 materials at `BriefReady_Problem_Statement.pdf`, p. 2. The team-supplied selection-email details add an updated project PDF, completed-features list, changes from Round 1, three Round 3 improvements, and leader-only one-submission context; the email itself was not in the local repository and these additions are not independently PDF-verified.
+The official PDF lists Round 2 materials at [problem statement](hackathon/briefready-problem-statement.pdf), p. 2. The team-supplied selection-email details add an updated project PDF, completed-features list, changes from Round 1, three Round 3 improvements, and leader-only one-submission context; the email itself was not in the local repository and these additions are not independently PDF-verified.
 
 Before submission, verify the public application, repository and PDF links in an incognito window if that instruction is confirmed by the selection email. Include actual architecture, model/API, services/libraries/templates, tests and limitations; disclose significant AI assistance and reused material. Samridh Raj is the sole participant and should report actual personal contribution; no team work should be attributed to others.
 
 ## 17. Evidence references
 
-- `BriefReady_Problem_Statement.pdf`, p. 1: problem, expected outcome, suggested capabilities and no integrations.
+- [problem statement](hackathon/briefready-problem-statement.pdf), p. 1: problem, expected outcome, suggested capabilities and no integrations.
 - Same PDF, p. 2: Round 2 submission list and exact Round 2 judging categories/points.
 - Same PDF, p. 4: build-window, reuse, AI disclosure, privacy, truthfulness, deadline and participant rules.
-- `BriefReady_Round1_The_Plan (1).pdf`, pp. 2–3: official capability interpretation, users and research status.
+- [Round 1 plan](hackathon/briefready-round-1-plan.pdf), pp. 2–3: official capability interpretation, users and research status.
 - Same PDF, pp. 5–6: value, evidence-grounded wireframe, end-to-end flow, editable output and MVP/cut order.
 - Same PDF, p. 7: I1/I2/I3 behaviors and acceptance criteria.
 - Same PDF, pp. 8–9: stack, architecture, deterministic defenses, privacy/security and English-first limitations.

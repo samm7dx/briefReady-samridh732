@@ -8,7 +8,7 @@
 
 ### Official problem statement
 
-`BriefReady_Problem_Statement.pdf`:
+[problem statement](briefready-problem-statement.pdf):
 
 - **p. 1:** The product should accept one project request and return an editable draft brief that separates confirmed facts from unclear wording and missing decisions, preserves/quotes the request, provides a deliverables checklist and client questions, and supports editing/copying. It says no integrations are required.
 - **p. 2:** Round 2 submission calls for a functional product/prototype or demonstrable MVP; public or judge-accessible repository unless otherwise approved; deployed link, install package or clear demonstration; architecture/technical decisions; APIs, models, datasets, libraries, templates and services used; testing/feedback where reasonably available; and contribution statements.
@@ -17,7 +17,7 @@
 
 ### Round 1 proposal
 
-`BriefReady_Round1_The_Plan (1).pdf`:
+[Round 1 plan](briefready-round-1-plan.pdf):
 
 - **pp. 5–8:** Original request, evidence quotes/offsets, distinct statuses, deterministic composition and a stateless architecture are central design commitments.
 - **p. 7:** Named improvements are I1 verified evidence links, I2 ranked client questions and I3 contradiction flags, with acceptance criteria.
@@ -82,7 +82,7 @@ Round 1 pp. 9 and 11 described English-first behavior and multilingual/voice as 
 
 ### Schedule/source mismatch
 
-The user supplied selection-email schedule and instructions, but the local directory contains only `BriefReady_Problem_Statement.pdf` and `BriefReady_Round1_The_Plan (1).pdf`. The Round 1 proposal cites organizer logistics from chat exports, but those exports are not present in this repository. Do not present email/chat details as locally verified PDF facts.
+The user supplied selection-email schedule and instructions, but the local directory contains only [problem statement](briefready-problem-statement.pdf) and [Round 1 plan](briefready-round-1-plan.pdf). The Round 1 proposal cites organizer logistics from chat exports, but those exports are not present in this repository. Do not present email/chat details as locally verified PDF facts.
 
 ## 6. Language and speech coverage limitations
 
@@ -133,7 +133,7 @@ Do not claim the app is built, deployed, tested, user-validated or language-vali
 
 - Primary local sources are cited by exact filename and printed page number above.
 - Selection-email contents and schedule are team-provided context, not a local source attachment.
-- Round 1 proposal records that interviews, survey, competitor trials and technical experiments E1–E6 had not been completed at the time it was prepared (`BriefReady_Round1_The_Plan (1).pdf`, pp. 1, 3, 12). No new research results are claimed here.
+- Round 1 proposal records that interviews, survey, competitor trials and technical experiments E1–E6 had not been completed at the time it was prepared ([Round 1 plan](briefready-round-1-plan.pdf), pp. 1, 3, 12). No new research results are claimed here.
 - Google Cloud Speech-to-Text was inspected as a candidate during planning; availability listing is not a benchmark. Current coverage and terms must be rechecked before implementation.
 - Gemini structured-output documentation was inspected as a capability candidate; schema enforcement is not a factuality guarantee. Gemini is not mandatory.
 - Bhashini API/terms and local/open-source speech alternatives have not been verified sufficiently to select one.

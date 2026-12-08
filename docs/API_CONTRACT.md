@@ -3,7 +3,7 @@
 **Status:** Implemented engineering contract for the BriefReady API.  
 **Contract version:** `1.0.0`  
 **Authority:** Product/engineering decision. The official problem statement requires the product behavior, not these JSON names, limits, or HTTP mappings.  
-**Source:** `BriefReady_Round1_The_Plan (1).pdf`, pp. 2, 5–9; `docs/PRD.md` §§5, 7, 9–10; this document supersedes the illustrative shapes in PRD §11.
+**Source:** [Round 1 plan](hackathon/briefready-round-1-plan.pdf), pp. 2, 5–9; `docs/PRD.md` §§5, 7, 9–10; this document supersedes the illustrative shapes in PRD §11.
 
 ## 1. Contract decisions
 
@@ -609,4 +609,4 @@ Core application logic depends on an internal `StructuredBriefProvider` interfac
 
 - **Gemini (selected — `gemini-3.5-flash-lite`):** Official documentation describes JSON Schema structured outputs and Pydantic/SDK schema support: <https://ai.google.dev/gemini-api/docs/structured-output>. Rate limits are project/model-specific and expressed in request/token/time dimensions; verify the actual AI Studio project limits: <https://ai.google.dev/gemini-api/docs/rate-limits>. Additional terms apply: <https://ai.google.dev/gemini-api/terms>. **Verified**: `gemini-3.5-flash-lite` supports `generateContent` with `response_mime_type="application/json"`, 1M input / 65K output tokens, free tier available. Live smoke test passes with exact evidence quotes and deterministic validation intact.
 - **Ollama (removed):** Was used for local development but removed because judge-accessible deployment requires a hosted provider. Local Ollama instance cannot be reached by external evaluators.
-- **Decision:** Google Gemini selected as the hosted provider. Provider choice and data-processing terms documented in `ROUND2_OPEN_DECISIONS.md`.
+- **Decision:** Google Gemini selected as the hosted provider. Provider choice and data-processing terms documented in [Round 2 open decisions](hackathon/ROUND2_OPEN_DECISIONS.md).

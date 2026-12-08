@@ -4,8 +4,8 @@ This matrix links local official source requirements, Round 1 commitments, curre
 
 ## Sources and priority key
 
-- **OFF** — `BriefReady_Problem_Statement.pdf` (official problem statement/submission source).
-- **R1** — `BriefReady_Round1_The_Plan (1).pdf` (team’s Round 1 proposal and commitments).
+- **OFF** — [problem statement](briefready-problem-statement.pdf) (official problem statement/submission source).
+- **R1** — [Round 1 plan](briefready-round-1-plan.pdf) (team’s Round 1 proposal and commitments).
 - **EMAIL** — Round 2 schedule/submission details supplied in conversation; selection email itself is not in the local repository.
 - **P0** — Must deliver for the functional core; **P1** — bounded multilingual-text extension; **P2** — optional voice extension.
 - Rubric abbreviations: **CW** core workflow (30), **TR** technical depth/reliability (25), **PP** progress vs plan (20), **I3** named improvements (15), **UX** usability (10). Exact weights verified in OFF p. 2.

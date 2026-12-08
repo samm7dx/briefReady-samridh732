@@ -1,0 +1,10 @@
+# BriefReady documentation
+
+| If you want to… | Read… |
+|---|---|
+| Run the app, configure Gemini, or run tests | [Development guide](DEVELOPMENT.md) |
+| Understand the product and requirements | [Product requirements](PRD.md) |
+| Integrate with the generation API | [API contract](API_CONTRACT.md) |
+| Understand the guided workflow and remaining engineering work | [Technical plan](TECHNICAL_PLAN.md) |
+| See what changed and what was tested | [Development log](DEVELOPMENT_LOG.md) |
+| Review original challenge materials and Round 2 planning | [Hackathon documents](hackathon/) |

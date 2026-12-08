@@ -22,6 +22,9 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 
+# Local submission artifacts
+/output/pdf/
+
 # Environment & secrets
 .env
 .env.*

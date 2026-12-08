@@ -1,6 +1,6 @@
 # BriefReady Round 2 Execution Plan
 
-For the current architecture review, guided-intake design, and next implementation order, see [BriefReady technical plan](TECHNICAL_PLAN.md). This document records the original Round 2 delivery milestones.
+For the current architecture review, guided-intake design, and next implementation order, see [BriefReady technical plan](../TECHNICAL_PLAN.md). This document records the original Round 2 delivery milestones.
 
 **Owner:** Samridh Raj (solo developer)  
 **Round 2 window supplied by team:** 5 Dec 2026, 10:00 AM IST – 8 Dec 2026, 10:00 AM IST  
@@ -11,7 +11,7 @@ For the current architecture review, guided-intake design, and next implementati
 
 The deadline is close. Build the smallest complete, judge-operable product first. P0 takes precedence over multilingual expansion; P1 is allowed only after the P0 workflow and evidence gate work. Voice is P2 and should be skipped unless the product is already stable and there is enough time to test the complete transcript-correction path.
 
-No milestone should be interpreted as permission to build outside the official window. The event PDF requires development during the applicable window (`BriefReady_Problem_Statement.pdf`, p. 4); its exact timing is provided here from team context and should be confirmed against the selection email.
+No milestone should be interpreted as permission to build outside the official window. The event PDF requires development during the applicable window ([problem statement](briefready-problem-statement.pdf), p. 4); its exact timing is provided here from team context and should be confirmed against the selection email.
 
 ### Fixed cut order
 

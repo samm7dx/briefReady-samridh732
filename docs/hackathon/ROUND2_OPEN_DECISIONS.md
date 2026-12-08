@@ -20,7 +20,7 @@ This register records unresolved choices and verification work. “Recommendatio
 
 ## Round 1 acceptance and objective deferral register
 
-Criteria below are restored from `BriefReady_Round1_The_Plan (1).pdf`, p. 7. These are acceptance targets, not results already achieved.
+Criteria below are restored from [Round 1 plan](briefready-round-1-plan.pdf), p. 7. These are acceptance targets, not results already achieved.
 
 | Commitment | Acceptance criteria | Round 2 commitment / deferral gate |
 |---|---|---|
@@ -37,9 +37,9 @@ Criteria below are restored from `BriefReady_Round1_The_Plan (1).pdf`, p. 7. The
 
 ## Evidence and source notes
 
-- Round 1 commitments/AC1–AC11: `BriefReady_Round1_The_Plan (1).pdf`, p. 7.
+- Round 1 commitments/AC1–AC11: [Round 1 plan](briefready-round-1-plan.pdf), p. 7.
 - Nine-field basis: same PDF, p. 2 (five core fields plus pages/scope, content/assets, budget, definition of done/approver); details are refined as team applicability decisions in `API_CONTRACT.md`.
 - Architecture/no persistence/provider agnosticism: same PDF, pp. 8–9.
-- Official problem and submission rules: `BriefReady_Problem_Statement.pdf`, pp. 1–4.
+- Official problem and submission rules: [problem statement](briefready-problem-statement.pdf), pp. 1–4.
 - Provider docs inspected: Gemini structured output <https://ai.google.dev/gemini-api/docs/structured-output>, rate limits <https://ai.google.dev/gemini-api/docs/rate-limits>, terms <https://ai.google.dev/gemini-api/terms>; Ollama structured output <https://docs.ollama.com/capabilities/structured-outputs>. Documentation claims do not establish project credentials, actual quota, local model availability, measured behavior, or privacy configuration.
 - The previous requested audit report `docs/ROUND2_DOCUMENTATION_AUDIT.md` was not present when this contract work began; it is not treated as evidence or modified.

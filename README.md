@@ -13,7 +13,7 @@ npm --prefix frontend ci
 .\run-mock.ps1
 ```
 
-Open `http://localhost:3000`. The API runs on `http://localhost:8000` and `/health` reports `provider: mock`. Mock mode uses deterministic examples and needs no API key. See the [launcher guide](DEV_SCRIPTS_README.md) for Gemini setup, port changes, and test commands.
+Open `http://localhost:3000`. The API runs on `http://localhost:8000` and `/health` reports `provider: mock`. Mock mode uses deterministic examples and needs no API key. See the [launcher guide](docs/DEVELOPMENT.md) for Gemini setup, port changes, and test commands.
 
 ## Try the guided demo
 
@@ -32,7 +32,14 @@ Initial suggestions and question branches use project categories, keywords, and 
 
 ## Verification and project documents
 
+| Path | What you'll find |
+|---|---|
+| [frontend/](frontend/) | Next.js interview, notebook, and brief review |
+| [backend/](backend/) | FastAPI endpoints, analysis providers, and source evidence checks |
+| [docs/](docs/) | Setup, API contract, technical plan, and development log |
+| [docs/hackathon/](docs/hackathon/) | Original PDFs and Round 2 planning and traceability |
+
 - [Development log](docs/DEVELOPMENT_LOG.md) records verification and known limitations. The guided demo was verified locally with mock analysis. Live Gemini generation for this flow, live microphone transcription, and a public deployment are separate checks.
 - [API contract](docs/API_CONTRACT.md) covers generation, guided answers, evidence, and errors.
 - [Technical plan](docs/TECHNICAL_PLAN.md) describes the implemented reservation workflow and remaining engineering work.
-- [Round 2 traceability](docs/ROUND2_REQUIREMENTS_TRACEABILITY.md) maps the app to the hackathon requirements. The original [problem statement](BriefReady_Problem_Statement.pdf) and [Round 1 plan](<BriefReady_Round1_The_Plan (1).pdf>) are included in the repository.
+- [Round 2 traceability](docs/hackathon/ROUND2_REQUIREMENTS_TRACEABILITY.md) maps the app to the hackathon requirements. The original [problem statement](docs/hackathon/briefready-problem-statement.pdf) and [Round 1 plan](docs/hackathon/briefready-round-1-plan.pdf) are stored beside it.
