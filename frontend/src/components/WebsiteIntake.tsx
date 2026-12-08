@@ -5,6 +5,7 @@ import { answerStatus, discoverySubmission, questionsFor, reservationTest, type 
 import type { GenerateBriefResponse, GuidedAnswers } from "@/lib/types";
 import { VoiceInput } from "./VoiceInput";
 import { JourneyPreview } from "./JourneyPreview";
+import { requirementStatuses, StatusTile, type RequirementStatus } from "./RequirementStatus";
 
 export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boolean; onAdd: (text: string) => void; onGenerate?: (text: string, guided: GuidedAnswers) => void }) {
   const [answers, setAnswers] = useState<Answers>({});
@@ -15,7 +16,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const [followups, setFollowups] = useState<Question[]>([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
-  const [notesTab, setNotesTab] = useState("recorded");
+  const [notesTab, setNotesTab] = useState<Exclude<RequirementStatus, "confirmed">>("recorded");
   const [canReadAloud, setCanReadAloud] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -32,8 +33,10 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const submission = discoverySubmission(answers, questions);
   const source = submission.request_text;
   const proposedTest = reservationTest(answers);
-  const statuses = ["recorded", "missing", "unclear", "unconfirmed"] as const;
+  const statuses = ["recorded", "unclear", "unconfirmed", "missing"] as const;
   const labels = { recorded: "Recorded", missing: "Missing", unclear: "Unclear", unconfirmed: "Unconfirmed" };
+  const notebookGroups = { recorded: [] as Question[], unclear: [] as Question[], unconfirmed: [] as Question[], missing: [] as Question[] };
+  for (const item of questions) notebookGroups[answerStatus(valuesFor(item.id))].push(item);
   const openQuestions = questions.filter(q => answerStatus(valuesFor(q.id)) !== "recorded");
   const update = (value: string[]) => {
     const contextChanged = ["project", "idea", "offer"].includes(question.id) && answers[question.id]?.join() !== value.join();
@@ -156,14 +159,28 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
         <div className="journey-progress"><span>{review ? "YOUR DECISIONS" : `QUESTION ${index + 1} / ${questions.length}`}</span><div><span style={{ width: `${Math.min(100, ((index + 1) / questions.length) * 100)}%` }}/></div><span>{review ? "Ready for review" : "Your path adapts as you answer"}</span></div>
       </div>
       <aside className="discovery-sidebar" aria-label="Project notebook and visual preview">
+        <div className="notebook-workspace">
+          <section className="project-notebook" aria-labelledby="project-notebook-heading">
+            <h3 id="project-notebook-heading" className="notebook-panel-title">Project notebook</h3>
+            <div className="requirement-status-grid notebook-tabs" role="group" aria-label="Note categories">
+              {statuses.map(status => <button key={status} type="button" className="requirement-status-tile" data-status={status} aria-label={`${requirementStatuses[status].label} (${notebookGroups[status].length})`} aria-controls="notebook-question-panel" aria-pressed={notesTab === status} onClick={() => setNotesTab(status)}><StatusTile status={status} count={notebookGroups[status].length} /></button>)}
+            </div>
+            {analysis && <details className="mt-4 border-t border-stone-200 pt-3"><summary className="text-xs font-semibold">Last analysis · {latestReview ? "current" : "earlier answers"}</summary>{["confirmed", "unclear", "missing"].map(category => <div key={category} className="mt-3"><h4 className="text-xs font-semibold capitalize">{category}</h4><ul className="mt-1 space-y-2">{analysis.findings.filter(f => f.category === category).map(f => <li key={f.id} className="text-xs text-slate-600">{f.description}</li>)}</ul></div>)}</details>}
+          </section>
+          <section id="notebook-question-panel" className="notebook-question-panel" aria-labelledby="notebook-question-heading" data-status={notesTab}>
+            <h3 id="notebook-question-heading" className="notebook-question-heading">{requirementStatuses[notesTab].label}<span>{notebookGroups[notesTab].length}</span></h3>
+            {notebookGroups[notesTab].length ? <ul className="notebook-lines" key={notesTab}>
+              {notebookGroups[notesTab].map(item => <li key={item.id}>
+                <button type="button" disabled={busy} aria-current={!review && item.id === question.id ? "step" : undefined} onClick={() => { heading.current?.scrollIntoView?.({ block: "nearest" }); goTo(item.id); }}>
+                  <span className="min-w-0"><span className="block text-sm font-semibold">{item.title}</span>
+                  <span className="mt-1 block text-xs text-slate-600">{notesTab === "missing" ? "Answer this question" : valuesFor(item.id).filter(v => v.trim()).join(" · ")}</span></span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </li>)}
+            </ul> : <p className="requirement-empty">{notesTab === "recorded" ? "Your answers will appear here as you go." : `No ${labels[notesTab].toLowerCase()} details right now.`}</p>}
+          </section>
+        </div>
         <JourneyPreview answers={answers} />
-        <section className="project-notebook" aria-label="Project notebook"><div className="flex items-center justify-between"><h3 className="font-serif text-xl">Project notebook</h3><span className="notebook-dot" aria-hidden="true"/></div><p className="mt-1 text-xs text-slate-500">Your thoughts, kept in order.</p>
-          <div className="notebook-tabs" role="group" aria-label="Note categories">{statuses.map(status => <button key={status} type="button" aria-pressed={notesTab === status} onClick={() => setNotesTab(status)}>{labels[status]} <span>{questions.filter(q => answerStatus(valuesFor(q.id)) === status).length}</span></button>)}</div>
-          <ul className="notebook-lines">{questions.filter(q => answerStatus(valuesFor(q.id)) === notesTab).map(q => <li key={q.id}><button type="button" disabled={busy} onClick={() => goTo(q.id)}><span className="block text-xs text-slate-500">{q.title}</span><span className="mt-1 block text-sm">{notesTab === "missing" ? "Still to discuss." : valuesFor(q.id).filter(v => v.trim()).join(" · ")}</span></button></li>)}</ul>
-          {!questions.some(q => answerStatus(valuesFor(q.id)) === notesTab) && <p className="py-5 text-sm text-slate-500">{notesTab === "recorded" ? "Your answers will appear here." : "Nothing here right now."}</p>}
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">Recorded answers await your review. Unclear wording and undecided answers need a closer look.</p>
-          {analysis && <details className="mt-4 border-t border-stone-200 pt-3"><summary className="text-xs font-semibold">Last analysis · {latestReview ? "current" : "earlier answers"}</summary>{["confirmed", "unclear", "missing"].map(category => <div key={category} className="mt-3"><h4 className="text-xs font-semibold capitalize">{category}</h4><ul className="mt-1 space-y-2">{analysis.findings.filter(f => f.category === category).map(f => <li key={f.id} className="text-xs text-slate-600">{f.description}</li>)}</ul></div>)}</details>}
-        </section>
       </aside>
     </div>
   </section>;
