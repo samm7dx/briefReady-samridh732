@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.briefs import router as briefs_router
 from app.api.routes.health import router as health_router
@@ -150,6 +152,10 @@ def create_app(
 
     app.include_router(health_router)
     app.include_router(briefs_router)
+    if cfg.static_dir is not None:
+        if not (Path(cfg.static_dir) / "index.html").is_file():
+            raise RuntimeError("BRIEFREADY_STATIC_DIR must contain the exported index.html.")
+        app.mount("/", StaticFiles(directory=cfg.static_dir, html=True), name="frontend")
     return app
 
 

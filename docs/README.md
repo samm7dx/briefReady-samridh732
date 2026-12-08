@@ -2,6 +2,7 @@
 
 | If you want to… | Read… |
 |---|---|
+| Deploy a public Round 2 demo | [Deployment guide](DEPLOYMENT.md) |
 | Run the app, configure Gemini, or run tests | [Development guide](DEVELOPMENT.md) |
 | Understand the product and requirements | [Product requirements](PRD.md) |
 | Integrate with the generation API | [API contract](API_CONTRACT.md) |

@@ -2,6 +2,14 @@
 
 BriefReady turns a rough client request into an editable developer brief. Clients can paste an existing message or answer guided questions. Developers see what the client stated, what needs clarification, and which original words support each finding.
 
+## Deploy for Round 2
+
+Deploy BriefReady as one free Render service. The interview and API share a public HTTPS URL. The default mock provider can generate demo briefs without an API key.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fsamm7dx%2FbriefReady-samridh732)
+
+See the [deployment guide](docs/DEPLOYMENT.md) for setup, an incognito smoke check, and optional Gemini configuration.
+
 ## Run locally on Windows
 
 From the repository root, with Python 3.11+ and Node.js installed:

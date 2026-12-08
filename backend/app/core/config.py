@@ -27,6 +27,7 @@ class Settings:
     max_request_bytes: int = 48 * 1024
     provider_timeout_seconds: float = 30.0
     max_provider_output_bytes: int = 24 * 1024
+    static_dir: str | None = None
 
 
 def load_settings() -> Settings:
@@ -37,4 +38,5 @@ def load_settings() -> Settings:
         env=os.getenv("BRIEFREADY_ENV", "development").strip() or "development",
         provider=os.getenv("BRIEFREADY_PROVIDER", "mock").strip().lower() or "mock",
         cors_origins=origins or ("http://localhost:3000",),
+        static_dir=os.getenv("BRIEFREADY_STATIC_DIR", "").strip() or None,
     )
