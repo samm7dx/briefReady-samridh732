@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import type { Evidence, LocalFinding } from "@/lib/types";
 import type { ActiveEvidenceSelection } from "./OriginalRequestPane";
+import { requirementStatuses } from "./RequirementStatus";
 
 interface FindingCardProps {
   finding: LocalFinding;
   activeEvidence: ActiveEvidenceSelection | null;
   onSelectEvidence: (selection: ActiveEvidenceSelection) => void;
   onEditFinding: (findingId: string, title: string, description: string) => void;
+  followUp?: string;
 }
 
 export function FindingCard({
@@ -16,24 +18,13 @@ export function FindingCard({
   activeEvidence,
   onSelectEvidence,
   onEditFinding,
+  followUp,
 }: FindingCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(finding.title);
   const [draftDescription, setDraftDescription] = useState(finding.description);
 
-  const borderStyle =
-    finding.category === "confirmed"
-      ? "border border-l-4 border-slate-200 border-l-emerald-500 bg-white"
-      : finding.category === "unclear"
-      ? "border border-l-4 border-slate-200 border-l-amber-500 bg-white"
-      : "border border-l-4 border-slate-200 border-l-slate-400 bg-slate-50/70";
-
-  const categoryLabel =
-    finding.category === "confirmed"
-      ? "Confirmed"
-      : finding.category === "unclear"
-      ? "Unclear"
-      : "Missing";
+  const { label: categoryLabel, icon } = requirementStatuses[finding.category];
 
   const stateBadge =
     finding.state === "verified"
@@ -90,18 +81,13 @@ export function FindingCard({
   return (
     <article
       data-testid={`finding-card-${finding.id}`}
-      className={`rounded-lg p-4 ${borderStyle}`}
+      className="requirement-finding"
+      data-status={finding.category}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-slate-800">
-            <span aria-hidden="true">
-              {finding.category === "confirmed"
-                ? "✓"
-                : finding.category === "unclear"
-                ? "!"
-                : "?"}
-            </span>
+          <span className="requirement-finding-label">
+            <span className="requirement-status-icon" aria-hidden="true">{icon}</span>
             {categoryLabel}
           </span>
           <span
@@ -124,7 +110,7 @@ export function FindingCard({
               setDraftDescription(finding.description);
               setIsEditing(true);
             }}
-            className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
           >
             Edit
           </button>
@@ -188,20 +174,16 @@ export function FindingCard({
         </form>
       ) : (
         <>
-          <h3 className="text-sm font-semibold text-slate-900">{finding.title}</h3>
-          <p className="mt-1 text-sm text-slate-700">{finding.description}</p>
+          <h3 className="text-base font-semibold text-slate-900">{finding.title}</h3>
+          {!(finding.category === "missing" && finding.description === "To be confirmed") && <p className="mt-1 text-sm leading-relaxed text-slate-700">{finding.description}</p>}
           {finding.rationale && (
             <p className="mt-1 text-xs text-slate-500">{finding.rationale}</p>
           )}
         </>
       )}
 
-      <div className="mt-3">
-        {finding.category === "missing" ? (
-          <p className="text-xs italic text-slate-500">
-            This decision is missing from the request.
-          </p>
-        ) : (
+      {followUp && <div className="requirement-follow-up"><p className="text-xs font-semibold">Ask the client</p><p className="mt-1 text-sm">{followUp}</p></div>}
+      {finding.category !== "missing" && <div className="mt-3">
           <div className="flex flex-wrap items-center gap-2">
             {finding.evidence.map((ev, idx) => renderQuoteButton(ev, idx))}
             {finding.state === "user_edited" && (
@@ -210,8 +192,7 @@ export function FindingCard({
               </span>
             )}
           </div>
-        )}
-      </div>
+      </div>}
     </article>
   );
 }

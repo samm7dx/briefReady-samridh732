@@ -13,6 +13,7 @@ import { countCodePoints, utf8ByteLength } from "@/lib/offsets";
 import type { GenerateBriefResponse, GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 import { BeforeYouQuote } from "./BeforeYouQuote";
 import { FindingCard } from "./FindingCard";
+import { StatusTile } from "./RequirementStatus";
 import { WebsiteIntake } from "./WebsiteIntake";
 import {
   type ActiveEvidenceSelection,
@@ -465,11 +466,13 @@ export function BriefWorkspace() {
                 const panel = document.getElementById(target.slice(1))?.closest("details");
                 if (panel) panel.open = true;
               }
-            }} className="flex flex-wrap gap-x-4 gap-y-2 px-1 text-sm font-medium text-slate-700">
-              <a className="underline decoration-emerald-500 underline-offset-4" href="#confirmed-heading">Confirmed ({confirmedFindings.length})</a>
-              <a className="underline decoration-amber-500 underline-offset-4" href="#unclear-heading">Unclear ({unclearFindings.length})</a>
-              <a className="underline decoration-slate-400 underline-offset-4" href="#missing-heading">Missing ({missingFindings.length})</a>
-              <a className="underline decoration-indigo-400 underline-offset-4" href="#deliverables-heading">Deliverables</a>
+            }}>
+              <div className="requirement-status-grid brief-status-grid">
+                <a className="requirement-status-tile" data-status="confirmed" href="#confirmed-heading" aria-label={`Confirmed (${confirmedFindings.length})`}><StatusTile status="confirmed" count={confirmedFindings.length} /></a>
+                <a className="requirement-status-tile" data-status="unclear" href="#unclear-heading" aria-label={`Unclear (${unclearFindings.length})`}><StatusTile status="unclear" count={unclearFindings.length} /></a>
+                <a className="requirement-status-tile" data-status="missing" href="#missing-heading" aria-label={`Missing (${missingFindings.length})`}><StatusTile status="missing" count={missingFindings.length} /></a>
+              </div>
+              <a className="mt-3 inline-block text-sm font-semibold text-teal-800 underline underline-offset-4" href="#deliverables-heading">Deliverables</a>
             </nav>
 
             {/* Editable Draft Brief */}
@@ -594,6 +597,7 @@ export function BriefWorkspace() {
                     <FindingCard
                       key={f.id}
                       finding={f}
+                      followUp={workspace.questions.find(q => q.linked_finding_ids.includes(f.id))?.text}
                       activeEvidence={activeEvidence}
                       onSelectEvidence={selectEvidence}
                       onEditFinding={handleEditFinding}
@@ -625,6 +629,7 @@ export function BriefWorkspace() {
                     <FindingCard
                       key={f.id}
                       finding={f}
+                      followUp={workspace.questions.find(q => q.linked_finding_ids.includes(f.id))?.text}
                       activeEvidence={activeEvidence}
                       onSelectEvidence={selectEvidence}
                       onEditFinding={handleEditFinding}

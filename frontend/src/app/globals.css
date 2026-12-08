@@ -78,3 +78,21 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @media (max-width: 900px) { .discovery-layout { grid-template-columns: minmax(0, 1fr); } .discovery-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .conversation-card { padding: 24px 18px; border-radius: 22px; } .choice-grid { grid-template-columns: minmax(0, 1fr); } .discovery-sidebar { grid-template-columns: minmax(0, 1fr); } .journey-progress { flex-wrap: wrap; } .journey-progress > span:last-child { display: none; } .primary-button { padding: 11px 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.requirement-status-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.brief-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-status="confirmed"], [data-status="recorded"] { --status-ink: #215b48; --status-tint: #edf6ef; --status-border: #c1dece; }
+[data-status="unclear"] { --status-ink: #77511d; --status-tint: #fff6e6; --status-border: #eed7ac; }
+[data-status="unconfirmed"] { --status-ink: #584879; --status-tint: #f3effa; --status-border: #d9cdeb; }
+[data-status="missing"] { --status-ink: #804442; --status-tint: #fbefed; --status-border: #eaccc6; }
+.requirement-status-tile { display: grid; min-width: 0; gap: 5px; text-align: left; padding: 11px; border: 1px solid var(--status-border); border-radius: 12px; background: #fff; color: var(--status-ink); }
+.requirement-status-tile:hover, .requirement-status-tile[aria-pressed="true"] { background: var(--status-tint); border-color: var(--status-ink); }
+.requirement-status-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.requirement-status-top strong { font-size: 19px; line-height: 1; font-variant-numeric: tabular-nums; }
+.requirement-status-icon { display: inline-grid; width: 22px; height: 22px; flex-shrink: 0; place-items: center; border-radius: 8px; background: var(--status-tint); color: var(--status-ink); font-size: 13px; font-weight: 700; }
+.requirement-status-label { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+.requirement-status-description { font-size: 12px; line-height: 1.35; color: #48534f; }
+.requirement-finding { padding: 16px; border: 1px solid var(--status-border); border-radius: 14px; background: white; overflow-wrap: anywhere; }
+.requirement-finding-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--status-ink); }
+.requirement-follow-up { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--status-tint); color: var(--status-ink); }
+@media (max-width: 380px) { .brief-status-grid .requirement-status-description { display: none; } }
