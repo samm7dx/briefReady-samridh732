@@ -2,7 +2,13 @@
 
 BriefReady turns a rough client request into an editable developer brief. Clients can paste an existing message or answer guided questions. Developers see what the client stated, what needs clarification, and which original words support each finding.
 
-## Deploy for Round 2
+## Live Round 2 demo
+
+[Open BriefReady on Render](https://briefready-samridh732.onrender.com)
+
+No account is required. The public demo uses deterministic mock analysis. The [health endpoint](https://briefready-samridh732.onrender.com/health) reports the active provider. The first visit after inactivity can take about a minute on the free plan. [Render Free plan limits](https://render.com/docs/free)
+
+## Deploy your own copy
 
 Deploy BriefReady as one free Render service. The interview and API share a public HTTPS URL. The default mock provider can generate demo briefs without an API key.
 
@@ -36,7 +42,7 @@ The notebook separates recorded answers from unfinished decisions. The final bri
 
 Next.js runs the interview and keeps temporary answers in browser memory. FastAPI validates the submitted transcript and its optional stable question IDs. The mock or Gemini provider proposes findings, and backend rules verify exact source quotes, compute Unicode offsets, flag supported contradictions, and compose the draft. Paste-only requests use the same API without guided metadata.
 
-Initial suggestions and question branches use project categories, keywords, and recorded choices. Retail reservations have the deepest coverage for test approval. Voice input uses browser speech recognition when available. Clients can correct the transcript before using it, type directly, or use device dictation. On Windows, **Use device dictation** focuses the field for **Win + H**. Speech audio may be handled by the browser or operating system's speech service.
+Initial suggestions and question branches use project categories, keywords, and recorded choices. Retail reservations have the deepest coverage for test approval. Browser speech recognition depends on the browser, microphone permissions, and language. If the browser speech service is unreachable, choose **Use device dictation** or **Focus answer for dictation**, then press **Win + H** on Windows. You can also type or paste your answer. Speech audio may be handled by the browser or operating system's speech service.
 
 ## Verification and project documents
 
@@ -47,7 +53,8 @@ Initial suggestions and question branches use project categories, keywords, and 
 | [docs/](docs/) | Setup, API contract, technical plan, and development log |
 | [docs/hackathon/](docs/hackathon/) | Original PDFs and Round 2 planning and traceability |
 
-- [Development log](docs/DEVELOPMENT_LOG.md) records verification and known limitations. The guided demo was verified locally with mock analysis. Live Gemini generation for this flow, live microphone transcription, and a public deployment are separate checks.
+- [Development log](docs/DEVELOPMENT_LOG.md) records local verification and known limitations. The public Render homepage, health endpoint, and mock generation API have been verified. The guided walkthrough was exercised locally. Hosted Gemini generation and physical microphone transcription remain unverified.
 - [API contract](docs/API_CONTRACT.md) covers generation, guided answers, evidence, and errors.
 - [Technical plan](docs/TECHNICAL_PLAN.md) describes the implemented reservation workflow and remaining engineering work.
 - [Round 2 traceability](docs/hackathon/ROUND2_REQUIREMENTS_TRACEABILITY.md) maps the app to the hackathon requirements. The original [problem statement](docs/hackathon/briefready-problem-statement.pdf) and [Round 1 plan](docs/hackathon/briefready-round-1-plan.pdf) are stored beside it.
+- [Round 2 PDF plan](docs/hackathon/ROUND2_EXECUTION_PLAN.md#8-round-2-build-pdf) records the submission requirements, evidence to capture, and three proposed Round 3 commitments.

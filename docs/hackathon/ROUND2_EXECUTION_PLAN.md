@@ -114,3 +114,41 @@ Unless all release gates are already satisfied, defer voice, broad 22-language c
 **Batch 3B: End-to-End browser verification, security/reliability audit, production deployment, submission package.**
 
 Batches 1–2 are complete and verified (36 backend tests, 6 frontend tests, live HTTP integration). Batch 3A begins with the provider decision (OD-01–OD-03). No voice work before P0 release gate.
+
+## 8. Round 2 Build PDF
+
+Prepare a short judge-facing update to the Round 1 proposal. Use the public build and its test evidence as the source for every completion claim.
+
+**Entry details from the Round 1 cover.** CodeCrafters India 2026, team `samridh732`, Samridh Raj (solo participant and team leader). In the form, use the same leader email as Round 1. The event options and exact field wording come from the Round 2 form supplied in chat. [Round 1 plan](briefready-round-1-plan.pdf)
+
+### Requirements to cover
+
+| Source | Required coverage |
+|---|---|
+| Official problem statement, p. 1 | Accept a pasted request, retain its original wording, and surface stated requirements. Separate Confirmed, Unclear and Missing. Cite original phrases for source-based findings, flag vague terms, and show unresolved decisions. Provide an editable brief, deliverables checklist, and short prioritized questions that users can copy. |
+| Official problem statement, p. 2 | Show a functioning product, accessible code, architecture and main engineering choices, and details about the actual APIs, models, libraries, datasets, templates and services used. Include user testing or structured feedback where available and an accurate contribution statement. |
+| Round 1 plan, pp. 7–8 | Account for I1 verified evidence links, I2 ranked questions with reasons, and I3 contradiction flags. Demonstrate the bounded behaviors shipped and describe what a judge can reproduce. Explain changes to intake, provider and deployment. |
+| Round 2 form | Provide a deployed public product URL, a public repository, and an updated Drive PDF accessible to anyone with the link as Viewer. List completed features one per line, describe the actual implementation, explain changes, disclose what fails or remains unfinished, and name exactly three substantial Round 3 improvements. The team leader submits once after testing all three links in incognito. |
+| Official problem statement, p. 4 | Disclose significant AI assistance, reused material and external services. Confirm the organizer's build window and include eligible work with accurate dates. |
+
+The rubric gives 30 points to the end-to-end workflow, 25 to technical depth and reliability, 20 to progress against the plan, 15 to the three named improvements, and 10 to usability. Lead with a reproducible walkthrough and evidence. [Official problem statement](briefready-problem-statement.pdf) · [Requirements traceability](ROUND2_REQUIREMENTS_TRACEABILITY.md)
+
+### Proposed four-page layout
+
+1. **What shipped and how to try it.** Include the live site and repository as clickable links. Use one synthetic request for the core path. Show the original wording, an evidence-linked finding, an unclear phrase, a missing decision, and the editable result. Give a short second path for guided discovery using the jacket reservation scenario. Capture screenshots from the verified public build.
+2. **Architecture and technical decisions.** Show the Next.js static UI and FastAPI on one Docker/Render service. Trace text and stable guided answers through Pydantic validation, the active provider, exact-quote and offset checks, gap and conflict rules, and the brief composer. State that the deployed service reports `mock` and uses deterministic analysis. Describe the optional Gemini adapter separately, plus browser/OS speech, data handling, core libraries, and any reused assets or templates.
+3. **Round 1 comparison and test evidence.** Show planned versus shipped behavior for I1–I3. Explain why guided discovery and reservation test approval were added alongside paste input, why the provider configuration changed, and why a single public service was chosen. Record the deployed commit, observed results, test counts and limits. Distinguish local automated checks, public HTTP checks, incognito browser walkthroughs and any genuine user feedback.
+4. **Known limitations, three Round 3 commitments and contribution.** Record browser speech failures and the typing/device-dictation alternatives, the supported scope of mock and conflict rules, and any unverified provider or user tests. Include the solo contribution and significant AI/tooling disclosure. Use the same three commitments in the PDF and form.
+
+### Proposed Round 3 commitments
+
+1. **Track evidence across client revisions.** Compare two revisions of a brief and flag affected findings and approved tests when their source wording changes or disappears. Demonstrate a changed reservation rule invalidating its earlier approval.
+2. **Ask follow-ups in dependency order.** Implement decision dependencies for service bookings and one custom approval workflow. Demonstrate that changing a prerequisite updates the follow-up order and that answered questions stay out of the shortlist.
+3. **Resolve workflow contradictions with client confirmation.** Expand checks to conflicting reservation holds, payment rules and access permissions in supported scenarios. Display both source statements and let the client confirm which rule updates the brief.
+
+### Evidence and release steps
+
+- **Verified public HTTP:** The [Render homepage](https://briefready-samridh732.onrender.com), [health endpoint](https://briefready-samridh732.onrender.com/health), and synthetic generation requests worked without sign-in. Health reported `mock`. The API retained both quotes in a scope conflict and carried a guided reservation acceptance check into the brief without re-asking for the hold duration.
+- **Capture next:** Run paste → review → edit → copy and the jacket interview → reservation rules → approval → brief in an incognito window. Capture the conflict review with the request “Build a one-page website with 5 pages for products.” Record browser, device, deployed commit, expected outcome, actual outcome, and a screenshot for each judge-facing claim. For voice, record real microphone behavior separately from simulated tests.
+- **Update the existing draft:** Replace its pending deployment status, refresh counts from the release commit, include the live screenshots, and preserve the original Round 1 PDF. The existing draft is in `output/pdf/BriefReady-Round-2-Draft.pdf` when available locally.
+- **Confirm submission timing and access:** Check the original organizer notice for the final cutoff or any extension. Use the eligible release commit if it differs from the latest work. Export the updated PDF, review every page at normal zoom, upload it to Drive as **Anyone with the link → Viewer**, then open the live app, public repo and Drive PDF in incognito before the team leader submits.
