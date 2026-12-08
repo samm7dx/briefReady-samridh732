@@ -5,6 +5,7 @@ type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 export type Recognition = {
   lang: string; continuous: boolean; interimResults: boolean;
   processLocally?: boolean;
+  onstart?: (() => void) | null;
   onresult: ((event: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -27,6 +28,7 @@ function getRecognition(): RecognitionConstructor | undefined {
 export function VoiceInput({ onTranscript, disabled = false, answerId }: { onTranscript: (text: string) => void; disabled?: boolean; answerId?: string }) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [language, setLanguage] = useState("en-IN");
   const [transcript, setTranscript] = useState("");
   const [message, setMessage] = useState("");
@@ -36,12 +38,14 @@ export function VoiceInput({ onTranscript, disabled = false, answerId }: { onTra
   const [platform, setPlatform] = useState("");
   const transcriptId = useId();
   const recognition = useRef<Recognition | null>(null);
+  const startupTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     setSupported(!!getRecognition());
     setPlatform(navigator.platform);
     return () => {
       const active = recognition.current;
       recognition.current = null;
+      window.clearTimeout(startupTimer.current);
       if (active) { active.onresult = null; active.onerror = null; active.onend = null; active.abort(); }
     };
   }, []);
@@ -81,12 +85,24 @@ export function VoiceInput({ onTranscript, disabled = false, answerId }: { onTra
     recognition.current = active;
     active.lang = language;
     if (localStatus === "available") active.processLocally = true;
-    active.continuous = true;
+    active.continuous = false;
     active.interimResults = true;
     setTranscript(""); setMessage("");
+    const started = () => {
+      if (recognition.current !== active) return;
+      window.clearTimeout(startupTimer.current);
+      setConnecting(false);
+    };
+    const finish = () => {
+      if (recognition.current !== active) return;
+      started();
+      recognition.current = null;
+      setListening(false);
+    };
+    active.onstart = started;
     active.onresult = event => {
       if (recognition.current !== active) return;
-      // The result list contains the whole session; replacing avoids duplicate final results.
+      started();
       setTranscript(Array.from(event.results).map(result => result[0].transcript).join(" ").slice(0, 700));
     };
     active.onerror = event => {
@@ -101,33 +117,41 @@ export function VoiceInput({ onTranscript, disabled = false, answerId }: { onTra
       };
       setMessage(errors[event.error] ?? "Voice input stopped. You can retry or type your answer.");
       setOfferDeviceDictation(true);
-      recognition.current = null;
-      setListening(false);
+      finish();
     };
-    active.onend = () => { if (recognition.current === active) { recognition.current = null; setListening(false); } };
-    try { active.start(); setListening(true); }
-    catch { recognition.current = null; setListening(false); setOfferDeviceDictation(true); setMessage("Voice input could not start in this browser."); }
+    active.onend = finish;
+    setConnecting(true);
+    setListening(true);
+    startupTimer.current = window.setTimeout(() => {
+      if (recognition.current !== active) return;
+      finish();
+      active.abort();
+      setOfferDeviceDictation(true);
+      setMessage("The microphone took too long to start. Try device dictation or type your answer.");
+    }, 8000);
+    try { active.start(); }
+    catch { finish(); setOfferDeviceDictation(true); setMessage("Voice input could not start in this browser."); }
   };
   const showFallback = !supported || offerDeviceDictation;
   return <div className="voice-input">
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={`voice-button ${listening ? "is-listening" : ""}`} disabled={disabled || !supported || installing} onClick={() => listening ? recognition.current?.stop() : start()}>
+    <div className="voice-controls">
+      {supported && <><button type="button" className={`voice-button ${listening ? "is-listening" : ""}`} disabled={disabled || installing} onClick={() => listening ? recognition.current?.stop() : start()}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
         {listening ? "Stop listening" : "Speak your answer"}
       </button>
-      <select aria-label="Voice language" value={language} disabled={listening || disabled || installing || !supported} onChange={e => { setLanguage(e.target.value); setMessage(""); }} className="voice-language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी · India</option><option value="en-US">English · US</option></select>
+      <select aria-label="Voice language" value={language} disabled={listening || disabled || installing} onChange={e => { setLanguage(e.target.value); setMessage(""); }} className="voice-language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी · India</option><option value="en-US">English · US</option></select></>}
       {answerId && !showFallback && !listening && <button type="button" className="text-xs font-semibold text-teal-800" disabled={disabled} onClick={() => { setOfferDeviceDictation(true); document.getElementById(answerId)?.focus(); }}>Use device dictation</button>}
     </div>
-    <p className="mt-2 text-xs text-slate-500">{!supported ? "This browser has no built-in speech recognition." : localStatus === "available" ? "Speech is processed on this device. Review the transcript before using it." : "Your browser’s speech service may process audio. Review the transcript before using it."}</p>
-    {listening && <p role="status" className="mt-2 text-sm text-teal-800">Listening… speak naturally. Stop when you are done.</p>}
+    {supported && !listening && <p className="mt-2 text-xs text-slate-600">{localStatus === "available" ? "Speech is processed on this device." : "Your browser’s speech service may process audio."}</p>}
+    {listening && <p role="status" className="mt-2 text-sm text-teal-800">{connecting ? "Starting microphone…" : "Listening… pause when you’re done."}</p>}
     {message && <p role="alert" className="mt-2 text-sm text-amber-800">{message}</p>}
-    {showFallback && !listening && <div className="mt-3 rounded-xl border border-teal-200 bg-white p-3 text-sm">
-      <p>{platform.startsWith("Win") ? <>To dictate with Windows, focus the answer field and press <kbd className="font-semibold">Win + H</kbd>. Your words appear directly in the answer.</> : "Use your device’s dictation shortcut or your keyboard’s microphone in the answer field."}</p>
-      {answerId && <button type="button" className="mt-2 font-semibold text-teal-800" disabled={disabled} onClick={() => document.getElementById(answerId)?.focus()}>Focus answer for dictation</button>}
+    {showFallback && !listening && <div className="voice-fallback">
+      {answerId && <button type="button" className="voice-button" disabled={disabled} onClick={() => document.getElementById(answerId)?.focus()}>Focus answer for dictation</button>}
+      <p>{platform.startsWith("Win") ? <>Then press <kbd className="font-semibold">Win + H</kbd> and speak.</> : "Use your keyboard’s microphone or device dictation shortcut."}</p>
       {localStatus === "downloadable" && typeof getRecognition()?.install === "function" && <button type="button" className="mt-2 block font-semibold text-teal-800" disabled={disabled || installing} onClick={() => void installPack()}>{installing ? "Downloading language pack…" : "Set up on-device speech"}</button>}
     </div>}
     {transcript && <div className="mt-3 rounded-xl border border-teal-200 bg-white p-3">
-      <label className="text-xs font-semibold" htmlFor={transcriptId}>Review your transcript</label>
+      <label className="text-xs font-semibold" htmlFor={transcriptId}>{listening ? "Live transcript" : "Review your transcript"}</label>
       <textarea id={transcriptId} value={transcript} disabled={listening} onChange={e => setTranscript(e.target.value)} rows={3} maxLength={700} className="mt-2 w-full rounded-lg border p-2 text-sm" />
       <div className="mt-2 flex gap-3"><button type="button" className="text-sm font-semibold text-teal-800" disabled={listening || disabled || !transcript.trim()} onClick={() => { onTranscript(transcript.trim()); setTranscript(""); }}>Use transcript</button><button type="button" className="text-sm text-slate-500" disabled={listening} onClick={() => setTranscript("")}>Discard</button></div>
     </div>}
