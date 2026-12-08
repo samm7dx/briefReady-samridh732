@@ -18,14 +18,19 @@ button, summary, select { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 :focus-visible { outline: 3px solid #348b80; outline-offset: 4px; }
 .app-title, .question-title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
-.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .2em; color: #54716c; }
-.discovery-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.discovery-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(510px, .95fr); gap: 24px; align-items: start; }
+.app-intro { padding-block: 20px 24px; }
+.app-intro-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.app-wordmark { color: #214e45; font-size: clamp(19px, 2.2vw, 24px); font-weight: 750; letter-spacing: -.035em; line-height: 1.25; }
+.app-title { color: #152f2b; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; }
+.app-intro-description { margin-top: 10px; max-width: 65ch; color: #485d60; font-size: clamp(14px, 1.5vw, 16px); line-height: 1.6; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .13em; color: #54716c; }
+.discovery-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.discovery-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .conversation-column { min-width: 0; }
-.conversation-card { background: #ffffffeb; border: 1px solid #fff; border-radius: 30px; padding: 32px; box-shadow: 0 20px 65px -35px #294c4c40, 0 2px 8px #294c4c04; }
+.conversation-card { background: #ffffffeb; border: 1px solid #e2e9e1; border-radius: 20px; padding: clamp(20px, 2.5vw, 30px); box-shadow: 0 6px 22px #294c4c09; }
 .guide-orb { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: radial-gradient(circle at 28% 25%, #edf9d9, #98cbb9 40%, #28685f 85%); box-shadow: inset -3px -4px 8px #1f615533, 0 5px 18px #6baf9e44; }
 .guide-orb.thinking { animation: breathe 2s ease-in-out infinite; }
-.question-title { font-size: clamp(26px, 3vw, 37px); line-height: 1.15; letter-spacing: -.025em; color: #203d38; }
+.question-title { font-size: clamp(25px, 2.7vw, 34px); line-height: 1.16; letter-spacing: -.025em; color: #203d38; text-wrap: balance; }
 .question-title:focus { outline: none; }
 .question-hint { margin-top: 14px; color: #62716e; font-size: 14px; line-height: 1.7; max-width: 58ch; }
 .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
@@ -43,13 +48,13 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .conversation-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 30px; border-top: 1px solid #edf0eb; padding-top: 20px; }
 .primary-button { border-radius: 50px; padding: 12px 22px; font-size: 13px; font-weight: 600; color: #fff; background: #245d50; box-shadow: 0 4px 10px #245d5015; }
 .primary-button:hover { background: #174a3f; }
-.quiet-button { padding: 9px 10px; color: #60756f; font-size: 12px; }
+.quiet-button { padding: 9px 10px; color: #46665d; font-size: 13px; }
 .secondary-button, .filter-chip { border: 1px solid #c5d8cf; border-radius: 50px; padding: 9px 14px; font-size: 12px; color: #285e50; background: #f5faf6; }
-.journey-progress { display: flex; align-items: center; gap: 12px; padding: 20px 10px; color: #74857e; font-size: 9px; letter-spacing: .06em; }
+.journey-progress { display: flex; align-items: center; gap: 12px; padding: 14px 8px; color: #506b62; font-size: 11px; }
 .journey-progress > div { flex: 1; height: 3px; background: #dce5dc; border-radius: 3px; overflow: hidden; }
 .journey-progress > div > span { height: 100%; display: block; background: #83aa96; transition: width .3s; }
 .discovery-sidebar { display: grid; gap: 16px; align-items: start; }
-.notebook-workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: start; }
+.notebook-workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: stretch; }
 .journey-preview { border: 1px solid #e2e6dc; border-radius: 16px; padding: 14px 16px; background: #eef1e8b0; }
 .store-preview { padding: 14px; border: 1px solid #e1e0d4; background: #fbfaf5; border-radius: 12px; }
 .product-swatch { background: #eeeae1; border-radius: 6px; padding: 5px; }

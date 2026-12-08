@@ -258,20 +258,16 @@ export function BriefWorkspace() {
 
   return (
     <div className="app-atmosphere mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 py-4">
-        <span className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-950">
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-slate-950 text-xs font-semibold tracking-wide text-white">BR</span>
-          BriefReady
-        </span>
-        <div className="flex items-center gap-4">{workspace && <button type="button" onClick={() => setShowDiscovery(!showDiscovery)} className="quiet-button">{showDiscovery ? "View brief" : "Return to discovery"}</button>}<p className="text-xs font-medium text-slate-600">Your idea, understood.</p></div>
-      </header>
-      <div className="py-7 sm:py-10">
-        <p className="eyebrow mb-3">A LITTLE CONVERSATION. A CLEARER BEGINNING.</p>
-        <h1 className="app-title max-w-3xl text-3xl tracking-tight text-slate-950 sm:text-5xl">{showDiscovery ? "Let’s give your idea a shape." : "Your idea. Ready for the next conversation."}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+      <header className="app-intro">
+        <div className="app-intro-top">
+          <p className="app-wordmark">BriefReady</p>
+          {workspace && <button type="button" onClick={() => setShowDiscovery(!showDiscovery)} className="quiet-button">{showDiscovery ? "View brief" : "Return to discovery"}</button>}
+        </div>
+        <h1 className="app-title">{showDiscovery ? "Let’s give your idea a shape." : "Review your brief"}</h1>
+        <p className="app-intro-description">
           {showDiscovery ? "Speak, choose, or write. We’ll work through the details together and keep track of what still needs a decision." : "Review the evidence, settle open decisions, and refine the brief with your developer."}
         </p>
-      </div>
+      </header>
 
       <div className="mb-8 space-y-4">
       <div hidden={!showDiscovery}><WebsiteIntake
@@ -404,8 +400,8 @@ export function BriefWorkspace() {
           <textarea id="brief-refinement" value={refinement} onChange={e => setRefinement(e.target.value)} maxLength={2000} rows={3} className="discovery-answer" placeholder="For example: delivery is within Delhi only; the client will supply product photos." />
           <button type="button" disabled={isLoading || !refinement.trim()} className="primary-button" onClick={() => { const updated = `${workspace.originalRequest}\n\nClient clarification:\n${refinement.trim()}`; setRequestText(updated); void submitAnalysis(updated); }}>Update my brief</button>
         </section>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          <div className="min-w-0 lg:col-span-5 lg:sticky lg:top-6">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          <div className="min-w-0 lg:sticky lg:top-6">
             <OriginalRequestPane
               originalRequest={workspace.originalRequest}
               activeEvidence={activeEvidence}
@@ -413,7 +409,7 @@ export function BriefWorkspace() {
             />
           </div>
 
-          <div className="min-w-0 space-y-5 lg:col-span-7">
+          <div className="min-w-0 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-amber-950">
