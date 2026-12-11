@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { generateBrief } from "@/lib/api";
-import { answerStatus, discoverySubmission, questionsFor, reservationTest, type Answers, type Question } from "@/lib/discovery";
+import { answerStatus, discoverySubmission, questionsFor, reservationInputs, reservationTest, type Answers, type Question } from "@/lib/discovery";
 import type { GenerateBriefResponse, GuidedAnswers } from "@/lib/types";
 import { VoiceInput } from "./VoiceInput";
 import { JourneyPreview } from "./JourneyPreview";
@@ -40,7 +40,6 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const openQuestions = questions.filter(q => answerStatus(valuesFor(q.id)) !== "recorded");
   const update = (value: string[]) => {
     const contextChanged = ["project", "idea", "offer"].includes(question.id) && answers[question.id]?.join() !== value.join();
-    const reservationInputs = ["bookings", "holdDuration", "holdVisibility", "depositRule"];
     const branchChanged = ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations"].includes(question.id) && answers[question.id]?.join() !== value.join();
     if (contextChanged || branchChanged) { setFollowups([]); setAnalysis(null); }
     setAnswers(previous => {
@@ -69,6 +68,23 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const choose = (value: string) => {
     const current = answers[question.id] ?? [];
     update(question.multiple ? current.includes(value) ? current.filter(v => v !== value) : [...current.filter(v => v !== "To be confirmed"), value] : [value]);
+  };
+  const updateAnswerText = (text: string) => {
+    if (!question.options) { update([text]); return; }
+    const notesId = `${question.id}:notes`;
+    if ((answers[notesId]?.[0] ?? "") === text) return;
+    const affectsReservation = reservationInputs.includes(question.id);
+    if (affectsReservation) { setFollowups([]); setAnalysis(null); }
+    setAnswers(previous => {
+      const next = { ...previous, [notesId]: [text] };
+      if (affectsReservation) {
+        delete next.reservationTest;
+        delete next["reservationTest:notes"];
+      }
+      return next;
+    });
+    setConfirmed(false);
+    setError("");
   };
   const goTo = (id: string) => { setQuestionId(id); setReview(false); setConfirmed(false); };
   const next = () => index === questions.length - 1 ? setReview(true) : setQuestionId(questions[index + 1].id);
@@ -150,8 +166,8 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
             {question.options && <div className="choice-grid">{question.options.map(option => <button key={option} type="button" aria-pressed={answers[question.id]?.includes(option) ?? false} onClick={() => choose(option)} className="choice-card"><span>{option}{question.recommended?.includes(option) && <span aria-hidden="true" className="block text-xs text-teal-800">From your description</span>}</span><span className="choice-check" aria-hidden="true">{answers[question.id]?.includes(option) ? "✓" : "+"}</span></button>)}</div>}
             {suggestedFilters.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{suggestedFilters.map(filter => <button type="button" key={filter} className="filter-chip" onClick={() => { const values = (answers[question.id]?.[0] || "").split(", ").filter(Boolean); update([[...new Set([...values, filter])].join(", ")]); }}>{filter} +</button>)}</div>}
             <label className={question.options ? "mt-5 block text-xs text-slate-500" : "sr-only"} htmlFor="discovery-answer">{question.options ? "Add a detail or describe another answer (optional)" : question.title}</label>
-            <textarea id="discovery-answer" aria-label={question.options ? "Additional details" : question.title} value={answers[question.options ? `${question.id}:notes` : question.id]?.[0] ?? ""} onChange={e => { if (question.options) { setAnswers(previous => ({ ...previous, [`${question.id}:notes`]: [e.target.value] })); setConfirmed(false); } else update([e.target.value]); }} maxLength={700} rows={question.options ? 2 : 4} placeholder={question.options ? "Anything else we should know?" : "Tell us in your own words…"} className="discovery-answer" />
-            <VoiceInput key={question.id} answerId="discovery-answer" disabled={busy} onTranscript={text => { if (question.options) { setAnswers(previous => ({ ...previous, [`${question.id}:notes`]: [text] })); setConfirmed(false); } else update([text]); }} />
+            <textarea id="discovery-answer" aria-label={question.options ? "Additional details" : question.title} value={answers[question.options ? `${question.id}:notes` : question.id]?.[0] ?? ""} onChange={e => updateAnswerText(e.target.value)} maxLength={700} rows={question.options ? 2 : 4} placeholder={question.options ? "Anything else we should know?" : "Tell us in your own words…"} className="discovery-answer" />
+            <VoiceInput key={question.id} answerId="discovery-answer" disabled={busy} onTranscript={updateAnswerText} />
             <div className="conversation-navigation"><button type="button" disabled={index === 0} onClick={() => setQuestionId(questions[index - 1].id)} className="quiet-button">Back</button><div className="flex gap-2"><button type="button" onClick={() => { update(["To be confirmed"]); next(); }} className="quiet-button">Decide later</button><button type="button" disabled={!valuesFor(question.id).some(v => v.trim()) || (question.id === "reservationTest" && answers.reservationTest?.[0] === "Use my own test" && !answers["reservationTest:notes"]?.[0]?.trim())} onClick={next} className="primary-button">{index === questions.length - 1 ? "Check answers" : "Continue"}<span aria-hidden="true"> →</span></button></div></div>
           </fieldset>}
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}

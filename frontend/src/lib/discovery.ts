@@ -7,6 +7,7 @@ const HOLD_BEFORE_PAYMENT = "Hold before paying";
 const RESERVE_AFTER_DEPOSIT = "Reserve after a deposit";
 const STAFF_CONFIRMATION = "Request a hold for staff to confirm";
 const lockdownChoices = ["Show it as reserved", "Hide it while reserved"];
+export const reservationInputs = ["bookings", "holdDuration", "holdVisibility", "depositRule"];
 
 export function reservationTest(answers: Answers): string | undefined {
   const mode = answers.bookings?.[0];
@@ -20,7 +21,7 @@ export function reservationTest(answers: Answers): string | undefined {
   if (mode !== HOLD_BEFORE_PAYMENT && mode !== STAFF_CONFIRMATION) return;
   const starts = mode === STAFF_CONFIRMATION ? "Once staff confirms a hold" : "Once a shopper reserves an item";
   if (duration === "When staff releases it") return `${starts}, ${during}. The item becomes available again when staff releases the hold.`;
-  if (duration !== "30 minutes" && duration !== "24 hours") return;
+  if (duration !== "15 minutes" && duration !== "30 minutes" && duration !== "24 hours") return;
   return `${starts}, ${during}. After ${duration} without purchase, the item becomes available again.`;
 }
 
@@ -145,7 +146,7 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
         add("depositRule", "What deposit should a customer pay?", "Enter the amount and currency or the percentage of the item price. Include any refund rule you already know.");
       }
       if (mode === HOLD_BEFORE_PAYMENT || mode === STAFF_CONFIRMATION) {
-        add("holdDuration", "When should an unpaid hold expire?", "The item can become available again when the hold ends.", ["30 minutes", "24 hours", "When staff releases it"]);
+        add("holdDuration", "When should an unpaid hold expire?", "The item can become available again when the hold ends.", ["15 minutes", "30 minutes", "24 hours", "When staff releases it"]);
       }
       if ([HOLD_BEFORE_PAYMENT, RESERVE_AFTER_DEPOSIT, STAFF_CONFIRMATION].some(option => option === mode)) {
         add("holdVisibility", "What should another shopper see during the hold?", "Choose what happens if another shopper tries to reserve the same item.", lockdownChoices);

@@ -20,7 +20,7 @@ it("builds a reservation test from selected rules and clears approval when a rul
   expect(screen.getByText(/After 30 minutes without purchase/)).toBeVisible();
   click("Approve this test");
   click("Back"); click("Back");
-  click("24 hours"); click("Continue"); click("Continue");
+  click("15 minutes"); click("Continue"); click("Continue");
   expect(screen.getByRole("button", { name: "Approve this test" })).toHaveAttribute("aria-pressed", "false");
   click("Approve this test");
   fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
@@ -28,9 +28,9 @@ it("builds a reservation test from selected rules and clears approval when a rul
   fireEvent.click(screen.getByRole("checkbox"));
   click("Create my developer brief");
   const [source, guided] = onGenerate.mock.calls[0];
-  expect(source).toContain("After 24 hours without purchase");
+  expect(source).toContain("After 15 minutes without purchase");
   expect(source).not.toContain("30 minutes");
-  expect(guided.answers).toContainEqual(expect.objectContaining({ question_id: "reservationTest", answer: expect.stringContaining("After 24 hours") }));
+  expect(guided.answers).toContainEqual(expect.objectContaining({ question_id: "reservationTest", answer: expect.stringContaining("After 15 minutes") }));
 });
 
 it("uses the selected category to offer editable goal suggestions", () => {

@@ -125,6 +125,38 @@ describe("BriefWorkspace", () => {
     expect(screen.getByRole("button", {name:"Internal tools and operations"})).toBeVisible();
   });
 
+  it("shows both successful request revisions and flags lost wording in the workspace", async () => {
+    const oldRequest = "Build a website. The hold lasts 30 minutes.";
+    const newRequest = "Build a website. The hold lasts 15 minutes.";
+    const reply = (original_request: string, quote: string) => {
+      const start = original_request.indexOf(quote);
+      return Response.json({
+        ...SAMPLE_RESPONSE, original_request,
+        findings: [{
+          ...SAMPLE_RESPONSE.findings[0], title: "Reservation expiry", description: quote,
+          evidence: [{ kind: "source_quote", source: "original_request", quote, start, end: start + quote.length }],
+        }],
+      });
+    };
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(reply(oldRequest, "30 minutes")).mockResolvedValueOnce(reply(newRequest, "15 minutes"));
+    render(<BriefWorkspace />);
+    const submit = (source: string) => {
+      fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: source } });
+      fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+    };
+    submit(oldRequest);
+    await screen.findByRole("heading", { name: "Review your brief" });
+    fireEvent.click(screen.getByRole("button", { name: "Return to discovery" }));
+    submit(newRequest);
+    const review = within(await screen.findByRole("region", { name: "Compare revisions" }));
+    expect(review.getByText("Reservation expiry · Needs review")).toBeVisible();
+    expect(review.getByText("30 minutes")).toBeVisible();
+    fireEvent.click(review.getByText("Read both source versions"));
+    expect(review.getByText(oldRequest)).toBeVisible();
+    expect(review.getByText(newRequest)).toBeVisible();
+  });
+
   it("shows both sides of a blocker and copies the edited question from the review", async () => {
     const original = "Launch on 15 Dec. Launch on 20 Dec.";
     const conflict = {

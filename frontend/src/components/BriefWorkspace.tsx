@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BriefReadyClientError, generateBrief } from "@/lib/api";
 import {
   copyTextToClipboard,
@@ -10,11 +10,13 @@ import {
   formatQuestionsSection,
 } from "@/lib/clipboard";
 import { countCodePoints, utf8ByteLength } from "@/lib/offsets";
+import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits, type RevisionReview } from "@/lib/revisions";
 import type { GenerateBriefResponse, GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 import { BeforeYouQuote } from "./BeforeYouQuote";
 import { FindingCard } from "./FindingCard";
 import { StatusTile } from "./RequirementStatus";
 import { WebsiteIntake } from "./WebsiteIntake";
+import { RevisionComparison } from "./RevisionComparison";
 import {
   type ActiveEvidenceSelection,
   OriginalRequestPane,
@@ -68,6 +70,7 @@ export function BriefWorkspace() {
     retryable: boolean;
   } | null>(null);
   const [workspace, setWorkspace] = useState<LocalWorkspaceState | null>(null);
+  const [revisionReview, setRevisionReview] = useState<RevisionReview | null>(null);
   const [activeEvidence, setActiveEvidence] =
     useState<ActiveEvidenceSelection | null>(null);
   const [copyStatus, setCopyStatus] = useState<{
@@ -80,6 +83,9 @@ export function BriefWorkspace() {
   const requestInputRef = useRef<HTMLTextAreaElement>(null);
   const evidenceTriggerRef = useRef<HTMLElement | null>(null);
   const guidedSourceRef = useRef<{ source: string; answers: GuidedAnswers } | null>(null);
+  const reviewedSourceRef = useRef<{ number: number; baseline?: LocalWorkspaceState; guided?: GuidedAnswers }>({ number: 1 });
+  const workspaceRef = useRef(workspace);
+  useEffect(() => { workspaceRef.current = workspace; }, [workspace]);
 
   const codePointCount = countCodePoints(requestText);
   const byteCount = utf8ByteLength(requestText);
@@ -133,7 +139,25 @@ export function BriefWorkspace() {
       // Ignore stale responses if a newer request was started
       if (seq !== requestSeqRef.current) return;
 
-      setWorkspace(toWorkspaceState(result));
+      const baseline = toWorkspaceState(result);
+      const previous = workspaceRef.current;
+      const previousBaseline = reviewedSourceRef.current.baseline;
+      const next = { ...baseline };
+      if (previous && previousBaseline) {
+        Object.assign(next, keepUnchangedEdits(previousBaseline, previous, baseline));
+        next.deliverables = keepUnchangedChecks(previous, next);
+        if (previousBaseline.originalRequest !== baseline.originalRequest) {
+          const from = reviewedSourceRef.current.number;
+          setRevisionReview({
+            from, to: from + 1, previousSource: previousBaseline.originalRequest, currentSource: baseline.originalRequest,
+            changes: compareEvidence(previousBaseline, baseline, reviewedSourceRef.current.guided, guidedAnswers),
+          });
+          reviewedSourceRef.current.number = from + 1;
+        }
+      }
+      reviewedSourceRef.current.guided = guidedAnswers;
+      reviewedSourceRef.current.baseline = baseline;
+      setWorkspace(next);
       setShowDiscovery(false);
       setRefinement("");
       setActiveEvidence(null);
@@ -394,6 +418,7 @@ export function BriefWorkspace() {
 
       {workspace && (
         <div hidden={showDiscovery}>
+        {revisionReview && <div className="mb-6"><RevisionComparison review={revisionReview} /></div>}
         <section className="mb-6 rounded-3xl border border-teal-200 bg-white/80 p-6" aria-label="Improve the brief">
           <h2 className="font-serif text-2xl">One more detail can change the whole picture.</h2>
           <label htmlFor="brief-refinement" className="mt-2 block text-sm text-slate-600">Answer an open question or explain a correction. We’ll analyse the updated source again.</label>
