@@ -8,7 +8,18 @@ BriefReady turns a rough client request into an editable developer brief. Client
 
 No account is required. The public demo uses deterministic mock analysis. The [health endpoint](https://briefready-samridh732.onrender.com/health) reports the active provider. The first visit after inactivity can take about a minute on the free plan. [Render Free plan limits](https://render.com/docs/free)
 
-To try the core flow, open **Paste a message**, enter “Build a modern website quickly,” and select **Generate Brief**. Review the quoted evidence, then edit and copy the draft.
+To try the core flow, open **Paste a message**, enter “Build a modern website quickly,” and select **Generate Brief**. The public mock demo returns one Confirmed finding, two Unclear findings, and four Missing decisions for this example. Select a source quote, edit the draft, and copy it.
+
+### What shipped in Round 2
+
+| Capability | What you can try |
+|---|---|
+| Guided discovery | Answer category-specific questions, review decisions in the project notebook, and clarify open items before generating a brief. |
+| Reservation acceptance test | Set a hold duration and item visibility. Approve the proposed test, then change a contributing rule to see the approval reset. |
+| Evidence review | Select a verified quote to locate it in the original request. Try “Build a one-page website with 5 pages for products” to see both sides of a supported scope conflict. |
+| Developer handoff | Edit the draft, check deliverables, and copy the brief or its prioritized client questions. |
+
+Round 1 proposed the pasted-request workflow, evidence links, ranked questions, and contradiction flags. Round 2 kept that workflow, added guided discovery and reservation test approval, and deployed the app on Render. [Round 1 proposal](docs/hackathon/briefready-round-1-plan.pdf) · [Round 2 submission](docs/hackathon/briefready-round-2-the-build.pdf)
 
 ## Deploy your own copy
 
@@ -58,4 +69,4 @@ Initial suggestions and question branches use project categories, keywords, and 
 - [API contract](docs/API_CONTRACT.md) covers generation, guided answers, evidence, and errors.
 - [Technical plan](docs/TECHNICAL_PLAN.md) describes the implemented reservation workflow and remaining engineering work.
 - [Round 2 traceability](docs/hackathon/ROUND2_REQUIREMENTS_TRACEABILITY.md) maps the app to the hackathon requirements. The original [problem statement](docs/hackathon/briefready-problem-statement.pdf) and [Round 1 plan](docs/hackathon/briefready-round-1-plan.pdf) are stored beside it.
-- [Round 2 PDF plan](docs/hackathon/ROUND2_EXECUTION_PLAN.md#8-round-2-build-pdf) records the submission requirements, evidence to capture, and three proposed Round 3 commitments.
+- [Round 2 delivery record](docs/hackathon/ROUND2_EXECUTION_PLAN.md#8-round-2-build-pdf) records the published submission materials, verification status, and proposed Round 3 commitments.
