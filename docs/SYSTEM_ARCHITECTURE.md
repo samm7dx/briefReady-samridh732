@@ -1,26 +1,34 @@
 # BriefReady system architecture
 
-This document describes the implementation in the working tree based on commit `bbc246c`. The checkout also contains the local voice and layout updates. The [technical plan](TECHNICAL_PLAN.md) tracks proposed extensions separately.
+This document describes the public Round 2 deployment and the local development setup. The [Round 2 submission PDF](hackathon/briefready-round-2-the-build.pdf) includes the illustrated system and workflow diagrams.
 
 ## System overview
 
-BriefReady has two application services. Next.js serves the React workspace. The browser sends project text directly to a stateless FastAPI service. FastAPI uses a configured provider to extract candidate findings, then verifies and composes the evidence-linked brief. Interview state and edits live in React memory for the open page.
+The public Render service runs one Docker container. A multi-stage build exports the Next.js workspace as static assets. FastAPI serves those files and the generation API on the same HTTPS origin. It uses the configured provider to extract candidate findings, then verifies and composes the evidence-linked brief. Interview state and edits live in React memory for the open page. Local development runs the frontend and API on separate ports.
 
 ```mermaid
 flowchart LR
-    Client["Client or developer"] --> Next["Next.js page"]
-    Next --> Workspace["React workspace in browser"]
+    Client["Client or developer"] --> Workspace["React workspace in browser"]
     Speech["Browser or OS speech service"] -->|Editable text| Workspace
-    Workspace -->|"POST /api/v1/briefs/generate"| API["FastAPI and Pydantic"]
-    API --> Provider{"Configured provider"}
-    Provider -->|mock| Mock["Deterministic mock in FastAPI"]
-    Provider -->|gemini| Gemini["Google Gemini API"]
-    Mock --> Evidence["Verify quotes and compute offsets"]
-    Gemini --> Evidence
-    API -->|"Validated guided metadata and original text"| Guided["Read structured answers and applicable gaps"]
-    Evidence --> Rules["Apply ambiguity, conflict, and missing-decision rules"]
-    Guided --> Rules
-    Rules --> Composer["Compose and validate response"]
+    subgraph Render["Render · one Docker container"]
+        Static["Static Next.js export served by FastAPI"]
+        API["FastAPI and Pydantic"]
+        Mock["Deterministic mock provider"]
+        Evidence["Verify quotes and compute offsets"]
+        Guided["Read structured answers and applicable gaps"]
+        Rules["Apply ambiguity, conflict, and missing-decision rules"]
+        Composer["Compose and validate response"]
+        API -->|Public demo| Mock
+        Mock --> Evidence
+        API -->|"Validated guided metadata and original text"| Guided
+        Evidence --> Rules
+        Guided --> Rules
+        Rules --> Composer
+    end
+    Static -->|Same-origin HTTPS assets| Workspace
+    Workspace -->|"POST /api/v1/briefs/generate"| API
+    API -.->|Optional server configuration| Gemini["Google Gemini API"]
+    Gemini -.-> Evidence
     Composer -->|"Brief, findings, evidence, checklist, questions"| Workspace
     Workspace --> Clipboard["Local clipboard"]
 ```
@@ -60,6 +68,7 @@ An exact quote proves the wording appears in the source. Semantic checks are bou
 
 ## Runtime and verification
 
-- **Local runtime.** Next.js and Uvicorn run on separate ports. The development guide covers default ports `3000` and `8000`, plus the `3051` and `8051` preview setup. The browser's exact origin must appear in `BRIEFREADY_CORS_ORIGINS`. Mock mode runs without a model API key. Gemini mode uses the configured model and server-side credentials. [Development guide](DEVELOPMENT.md)
+- **Public runtime.** FastAPI serves the exported UI and API on the Render HTTPS origin. The deployed demo reports `mock` and runs without a model key. Gemini requires a configured model and server-side credentials. [Live demo](https://briefready-samridh732.onrender.com) · [Deployment guide](DEPLOYMENT.md)
+- **Local runtime.** Next.js and Uvicorn run on ports `3000` and `8000` in the development setup. The browser's exact origin must appear in `BRIEFREADY_CORS_ORIGINS`. [Development guide](DEVELOPMENT.md)
 - **Limits and failure behavior.** Source text is limited to 12,000 Unicode code points and 48 KiB. An early middleware check also caps declared HTTP body length, which matters for requests that include a transcript plus guided metadata. The browser waits up to 35 seconds. The backend allows up to 30 seconds per provider attempt and retries a provider timeout once, so the browser can time out before the retry completes. Provider errors surface as structured responses. [API contract](API_CONTRACT.md)
-- **Verification scope.** The repository has backend contract, evidence, rules, and provider tests, plus frontend workflow, offset, and simulated voice tests. The mock walkthrough has been exercised locally. Live Gemini generation, physical microphone behavior, and an externally reachable deployment are separate checks. [Development log](DEVELOPMENT_LOG.md)
+- **Verification scope.** Public HTTP checks cover the mock provider and synthetic generation requests. The guided walkthrough was exercised locally, and the test suite covers contract, evidence, edit/copy, and simulated voice behavior. Hosted Gemini generation and physical microphone behavior were outside the public checks. [Development log](DEVELOPMENT_LOG.md)

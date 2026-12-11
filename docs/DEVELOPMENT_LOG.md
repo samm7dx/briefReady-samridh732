@@ -1,5 +1,16 @@
 # BriefReady Development Log
 
+## Round 2 release verification
+
+The public build uses the deterministic mock provider. Entries below describe earlier prototypes, tests, and deployment plans. [Live demo](https://briefready-samridh732.onrender.com) · [Final submission](hackathon/briefready-round-2-the-build.pdf)
+
+| Check | Observed result |
+|---|---|
+| Public API, 11 Dec 2026 | Health reported `mock`. “Build a modern website quickly.” returned seven findings and six follow-up questions. A one-page versus five-page request returned an Unclear conflict with both source quotes. |
+| Public guided request | An earlier live API check retained a reservation acceptance test in the brief and skipped the expiry follow-up after receiving a duration. |
+| Local verification | The submission records 50 backend and 22 frontend tests passing, including contract, evidence, workflow, and simulated voice coverage. The guided reservation walkthrough ran locally. |
+| Verification limits | The public checks cover HTTP generation. They do not establish physical microphone performance, hosted Gemini accuracy, or external participant feedback. |
+
 ## Batch 0 — Phase 0 Contract Freeze Cleanup (Completed)
 - Corrected evidence offsets (`modern` `[8, 14)`, `website` `[15, 22)`, `quickly` `[23, 30)`), `Finding.validate_category_state`, §5 catalogue completeness, limits table, and Python `>=3.11` requirement in `docs/API_CONTRACT.md` (`1.0.0`).
 - Added superseded notice in `docs/PRD.md` §11 and updated `OD-10` in `docs/ROUND2_OPEN_DECISIONS.md`.
