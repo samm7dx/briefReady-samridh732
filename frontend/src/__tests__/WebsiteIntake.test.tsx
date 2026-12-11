@@ -1,8 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { WebsiteIntake } from "@/components/WebsiteIntake";
-import { questionsFor } from "@/lib/discovery";
+import { questionsFor, workflowShortlist } from "@/lib/discovery";
 
 it("builds a reservation test from selected rules and clears approval when a rule changes", () => {
   const onGenerate = vi.fn();
@@ -47,6 +47,42 @@ it("uses the selected category to offer editable goal suggestions", () => {
   expect(idea).toHaveValue("Get more enquiries");
   fireEvent.change(idea, { target: { value: "Get more enquiries for my catering business" } });
   expect(idea).toHaveValue("Get more enquiries for my catering business");
+});
+
+it("ranks the next service decision and removes staff answers after switching to automatic confirmation", () => {
+  const onGenerate = vi.fn();
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} onGenerate={onGenerate} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Business owner"); click("Continue");
+  click("Business website"); click("Continue");
+  fireEvent.change(screen.getByRole("textbox", { name: "What should this project help people do?" }), { target: { value: "Customers should book a haircut." } });
+  click("Continue"); click("Bookings"); click("Continue");
+  click("Appointment or service"); click("Continue");
+  click("Staff approval"); click("Continue");
+  expect(screen.queryByText("What happens if staff decline a booking?")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Who approves service bookings?" }), { target: { value: "Salon manager" } });
+  fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+  const shortlist = () => within(screen.getByRole("region", { name: "Next workflow decisions" }));
+  expect(shortlist().getByRole("button", { name: "What happens if staff decline a booking?" })).toBeVisible();
+  expect(shortlist().queryByText("Who approves service bookings?")).toBeNull();
+  const recorded = screen.getByText("How should a service booking be confirmed?", { selector: "dt" });
+  fireEvent.click(within(recorded.parentElement!).getByRole("button", { name: "Change answer" }));
+  click("Automatic confirmation");
+  fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+  expect(shortlist().getByRole("button", { name: "Which slots can be confirmed automatically?" })).toBeVisible();
+  expect(shortlist().queryByText("What happens if staff decline a booking?")).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox"));
+  click("Create my developer brief");
+  expect(onGenerate.mock.calls[0][0]).toContain("Automatic confirmation");
+  expect(onGenerate.mock.calls[0][0]).not.toContain("Salon manager");
+});
+
+it("waits for the first custom approver before asking for the second and excludes stale branches", () => {
+  const shortlist = (answers: Record<string, string[]>) => workflowShortlist(questionsFor(answers), answers).map(q => q.id);
+  const base = { project: ["Custom application"], features: ["Review and approve"], approval: ["Two sequential approvers"] };
+  expect(shortlist(base)).toEqual(["approvalOwner"]);
+  expect(shortlist({ ...base, approvalOwner: ["Team manager"] })).toEqual(["approvalSecond"]);
+  expect(shortlist({ ...base, approval: ["Automatic by rule"], approvalOwner: ["Team manager"], approvalSecond: ["Finance lead"] })).toEqual(["approvalCondition"]);
 });
 
 it("gives a custom app at least ten discovery questions and branches on access and integration decisions", () => {

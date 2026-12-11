@@ -1,6 +1,6 @@
 import type { GuidedAnswers } from "./types";
 
-export type Question = { id: string; title: string; options?: string[]; suggestions?: readonly string[]; recommended?: readonly string[]; multiple?: boolean; hint: string };
+export type Question = { id: string; title: string; options?: string[]; suggestions?: readonly string[]; recommended?: readonly string[]; multiple?: boolean; hint: string; workflow?: "service-booking" | "custom-approval" };
 export type Answers = Record<string, string[]>;
 
 const HOLD_BEFORE_PAYMENT = "Hold before paying";
@@ -8,6 +8,39 @@ const RESERVE_AFTER_DEPOSIT = "Reserve after a deposit";
 const STAFF_CONFIRMATION = "Request a hold for staff to confirm";
 const lockdownChoices = ["Show it as reserved", "Hide it while reserved"];
 export const reservationInputs = ["bookings", "holdDuration", "holdVisibility", "depositRule"];
+
+type WorkflowStep = Omit<Question, "workflow"> & { after?: string; when?: { id: string; oneOf: string[] } };
+
+const bookingSteps: WorkflowStep[] = [
+  { id: "serviceConfirmation", title: "How should a service booking be confirmed?", hint: "This decides what customers see after requesting a slot.", options: ["Staff approval", "Automatic confirmation"] },
+  { id: "serviceApprover", title: "Who approves service bookings?", hint: "Give the staff role or team responsible for the booking.", after: "serviceConfirmation", when: { id: "serviceConfirmation", oneOf: ["Staff approval"] } },
+  { id: "serviceDecline", title: "What happens if staff decline a booking?", hint: "For example, offer another slot or notify the customer.", after: "serviceApprover" },
+  { id: "serviceAvailability", title: "Which slots can be confirmed automatically?", hint: "Describe operating hours, lead time, or how availability is checked.", after: "serviceConfirmation", when: { id: "serviceConfirmation", oneOf: ["Automatic confirmation"] } },
+];
+
+const approvalSteps: WorkflowStep[] = [
+  { id: "approval", title: "How should requests be approved?", hint: "Choose the approval path for the first release.", options: ["One approver", "Two sequential approvers", "Automatic by rule"] },
+  { id: "approvalOwner", title: "Who reviews the request first?", hint: "Give the role with permission to make the first decision.", after: "approval", when: { id: "approval", oneOf: ["One approver", "Two sequential approvers"] } },
+  { id: "approvalSecond", title: "Who makes the second approval?", hint: "This person reviews only after the first approver accepts.", after: "approvalOwner", when: { id: "approval", oneOf: ["Two sequential approvers"] } },
+  { id: "approvalCondition", title: "What rule approves a request automatically?", hint: "For example, approve purchases below a named limit.", after: "approval", when: { id: "approval", oneOf: ["Automatic by rule"] } },
+];
+
+function workflowQuestions(steps: WorkflowStep[], workflow: Question["workflow"], answers: Answers): Question[] {
+  const active = new Set<string>();
+  const questions: Question[] = [];
+  for (const { after, when, ...question } of steps) {
+    if (after && (!active.has(after) || answerStatus(answers[after]) !== "recorded")) continue;
+    if (when && !when.oneOf.includes(answers[when.id]?.[0])) continue;
+    active.add(question.id);
+    questions.push({ ...question, workflow });
+  }
+  return questions;
+}
+
+export function workflowShortlist(questions: Question[], answers: Answers) {
+  return questions.filter(question => question.workflow &&
+    answerStatus([...(answers[question.id] ?? []), ...(answers[`${question.id}:notes`] ?? [])]) !== "recorded").slice(0, 3);
+}
 
 export function reservationTest(answers: Answers): string | undefined {
   const mode = answers.bookings?.[0];
@@ -102,7 +135,7 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   });
   const add = (id:string,title:string,hint:string,options?:string[],multiple = false) => questions.push({id,title,hint,options,multiple});
   if (selected.includes("Submit requests")) add("requests", "What should someone include in a request?", "Think about what the next person needs in order to act on it.");
-  if (selected.includes("Review and approve")) add("approval", "Who decides whether a request can go ahead?", "Tell us if more than one person needs to approve it and what happens if they say no.");
+  if (selected.includes("Review and approve")) questions.push(...workflowQuestions(approvalSteps, "custom-approval", answers));
   if (selected.includes("Track progress")) add("trackingStatus", "What progress updates should people see?", "For example, submitted, in progress, waiting on someone, or complete.");
   if (selected.includes("Manage records")) add("recordChanges", "What should people be able to do with saved records?", "Think about searching, editing, archiving or exporting them.");
   if (selected.includes("Send reminders")) add("reminders", "When should the app remind someone?", "Tell us who should hear about it, when, and how.");
@@ -154,7 +187,12 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
       if (reservationTest(answers)) {
         add("reservationTest", "Does this reservation test match what you expect?", "Review the test below. You can approve it, or add your own test.", ["Approve this test", "Use my own test"]);
       }
-    } else add("bookings", "What can people book?", "Add the service, duration or availability if you know it.", ["Appointment or service", "Event or class", "Space or equipment"]);
+    } else {
+      add("bookings", "What can people book?", "Add the service, duration or availability if you know it.", ["Appointment or service", "Event or class", "Space or equipment"]);
+      if (answers.bookings?.[0] === "Appointment or service") {
+        questions.push(...workflowQuestions(bookingSteps, "service-booking", answers));
+      }
+    }
   }
   if(selected.includes("Reports")) add("reports","What would you like a report to tell you?","Name the numbers or events you want to see and who will use the report.");
   if (selected.includes("Product details") || selected.includes("Shopping cart")) {

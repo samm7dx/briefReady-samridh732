@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { generateBrief } from "@/lib/api";
-import { answerStatus, discoverySubmission, questionsFor, reservationInputs, reservationTest, type Answers, type Question } from "@/lib/discovery";
+import { answerStatus, discoverySubmission, questionsFor, reservationInputs, reservationTest, workflowShortlist, type Answers, type Question } from "@/lib/discovery";
 import type { GenerateBriefResponse, GuidedAnswers } from "@/lib/types";
 import { VoiceInput } from "./VoiceInput";
 import { JourneyPreview } from "./JourneyPreview";
@@ -38,9 +38,10 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const notebookGroups = { recorded: [] as Question[], unclear: [] as Question[], unconfirmed: [] as Question[], missing: [] as Question[] };
   for (const item of questions) notebookGroups[answerStatus(valuesFor(item.id))].push(item);
   const openQuestions = questions.filter(q => answerStatus(valuesFor(q.id)) !== "recorded");
+  const nextDecisions = workflowShortlist(questions, answers);
   const update = (value: string[]) => {
     const contextChanged = ["project", "idea", "offer"].includes(question.id) && answers[question.id]?.join() !== value.join();
-    const branchChanged = ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations"].includes(question.id) && answers[question.id]?.join() !== value.join();
+    const branchChanged = (question.workflow || ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations"].includes(question.id)) && answers[question.id]?.join() !== value.join();
     if (contextChanged || branchChanged) { setFollowups([]); setAnalysis(null); }
     setAnswers(previous => {
       if (contextChanged) {
@@ -137,6 +138,12 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
           {review ? <div className="mt-8">
             <h2 ref={heading} tabIndex={-1} className="question-title">Review your project plan</h2>
             <p className="question-hint">Review your decisions, revisit open questions, then create the developer brief. Undecided details stay marked for clarification.</p>
+            {nextDecisions.length > 0 && <section className="mt-4 rounded-xl border border-teal-100 bg-teal-50/60 p-3" aria-label="Next workflow decisions">
+              <h3 className="text-sm font-semibold">Next workflow decisions</h3>
+              <ol className="mt-2 grid gap-2">
+                {nextDecisions.map(item => <li key={item.id}><button type="button" disabled={busy} className="text-left text-sm text-teal-800 underline" onClick={() => goTo(item.id)}>{item.title}</button></li>)}
+              </ol>
+            </section>}
             {openQuestions.length > 0 && <details className="mt-4 rounded-xl border border-teal-100 bg-teal-50/40 p-3">
               <summary className="text-sm font-semibold">{openQuestions.length} details still open</summary>
               <ul className="mt-3 max-h-52 space-y-2 overflow-auto">{openQuestions.map(item => {
