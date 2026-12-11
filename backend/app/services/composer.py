@@ -125,6 +125,20 @@ def compose_brief_response(
             )
         )
 
+    for field_id, workflow in by_field.items():
+        if not field_id.startswith("workflow-"):
+            continue
+        finding = next((item for item in workflow if item.id.startswith(("f-conflict-workflow-", "f-resolved-workflow-"))), None)
+        if finding is None:
+            continue
+        confirmed = finding.category == FindingCategory.CONFIRMED
+        brief_fields.append(EditableBriefField(
+            id=f"bf-{field_id}", label=finding.title,
+            value=finding.description if confirmed else "To be confirmed",
+            status="confirmed" if confirmed else "to_be_confirmed",
+            source_finding_ids=[finding.id],
+        ))
+
     # 2. Deliverables checklist (confirmed_scope only from VERIFIED CONFIRMED)
     deliverables: list[Deliverable] = []
     for f in findings:
@@ -165,7 +179,10 @@ def compose_brief_response(
         if has_conflict:
             priority = "P1"
             reason = "Resolves conflicting statements in the request."
-            q_text = f"The request has conflicting details for {field_id.replace('_', ' ')} — which should we follow?"
+            if field_id.startswith("workflow-"):
+                q_text = f"Which source statement should we use for {u_findings[0].title.lower()}?"
+            else:
+                q_text = f"The request has conflicting details for {field_id.replace('_', ' ')} — which should we follow?"
         else:
             priority, reason = _FIELD_PRIORITY.get(field_id, ("P2", "Clarifies open requirement."))
             q_text = next(

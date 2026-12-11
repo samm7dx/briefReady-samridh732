@@ -18,6 +18,7 @@ from app.services.evidence import verify_candidate_findings
 from app.services.guided import guided_findings, guided_open_decisions
 from app.services.input_guard import validate_and_prepare_input
 from app.services.rules_engine import apply_deterministic_rules
+from app.services.workflow_conflicts import overlaps_workflow_rule, review_workflow_rules
 
 
 async def _call_provider_with_retry(
@@ -97,6 +98,9 @@ async def run_analysis_pipeline(
         max_chars=max_chars,
         max_bytes=max_bytes,
     )
+    workflow_findings, workflow_alternatives = review_workflow_rules(
+        prepared.original_request, request.workflow_resolutions,
+    )
     extraction_input = ProviderExtractionInput(
         delimited_text=prepared.delimited_text,
         client_language=prepared.client_language,
@@ -117,6 +121,11 @@ async def run_analysis_pipeline(
         )
     ]
     ruled_findings = apply_deterministic_rules(
-        prepared.original_request, [*explicit_answers, *provider_findings, *guided_open_decisions(request.guided_answers)],
+        prepared.original_request, [
+            *workflow_findings,
+            *(finding for finding in [*explicit_answers, *provider_findings]
+              if not overlaps_workflow_rule(finding, workflow_alternatives)),
+            *guided_open_decisions(request.guided_answers),
+        ],
     )
     return compose_brief_response(prepared, ruled_findings, verification.review_items)

@@ -24,6 +24,7 @@ All limits below are team engineering decisions, not organizer requirements:
 |---|---:|
 | `request_text` | 1–12,000 Unicode code points; reject empty/whitespace-only |
 | `guided_answers` | Optional versioned metadata for guided intake. Paste-only requests can omit it. |
+| `workflow_resolutions` | Optional array of up to eight explicit workflow rule choices. Each conflict ID may appear once. |
 | Request bytes | 48 KiB UTF-8 maximum |
 | Language tags | BCP 47-like tag, 2–35 ASCII characters; allow `und`; values are metadata, not proof of support |
 | Findings | At most 60 total; at most 30 per category |
@@ -158,15 +159,25 @@ class GuidedAnswers(StrictModel):
     version: Literal[1]
     answers: list[GuidedAnswer] = Field(max_length=80)
 
+class WorkflowResolution(StrictModel):
+    conflict_id: Id
+    quote: ShortText
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    previous_alternative: ShortText | None = None
+
 class GenerateBriefRequest(StrictModel):
     request_text: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
     client_language: LanguageTag = "und"
     output_language: LanguageTag = "en"
     question_language: LanguageTag = "und"
     guided_answers: GuidedAnswers | None = None
+    workflow_resolutions: list[WorkflowResolution] = Field(default_factory=list, max_length=8)
 
     @model_validator(mode="after")
     def validate_source(self):
+        if len({item.conflict_id for item in self.workflow_resolutions}) != len(self.workflow_resolutions):
+            raise ValueError("workflow resolutions must be unique")
         if not self.request_text.strip():
             raise ValueError("request_text must contain non-whitespace text")
         if len(self.request_text.encode("utf-8")) > 48 * 1024:
@@ -244,6 +255,10 @@ Rules: (1) emit a Missing finding only for applicable fields with no direct stat
 ### Guided intake metadata
 
 The optional `guided_answers` object has `version: 1` and an ordered `answers` array. Each entry contains a unique `question_id`, the displayed one-line `question`, and the recorded `answer`. The transcript starts with `Client discovery answers` and separates each question/answer block by a blank line. The API validates the reconstructed transcript against `request_text`. It also accepts a subsequent clarification appended under `Client clarification:`.
+
+To confirm a supported workflow conflict, repeat the same request with a `workflow_resolutions` entry containing its `conflict_group_id` as `conflict_id` and the selected evidence's exact `quote`, `start`, and `end`. Offsets are Unicode code points. The server re-detects the conflict and verifies the choice against the source before composing the brief. A stale or invalid choice returns `422 INVALID_REQUEST`. The original request remains intact.
+
+For an existing decision carried into a revision, send the competing quote as `previous_alternative` with rebased offsets. The API carries the decision only if the same conflict and both quotes still match. A changed pair that still conflicts stays open for review.
 
 The backend maps recognized decisions by stable ID and computes Unicode evidence offsets from the matching transcript. The payload supplies neither evidence offsets nor trust classifications. A proposed reservation test enters the transcript only after the client records an approved or custom test.
 

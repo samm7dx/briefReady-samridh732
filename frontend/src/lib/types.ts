@@ -74,6 +74,15 @@ export interface GenerateBriefRequest {
   output_language: string;
   question_language: string;
   guided_answers?: GuidedAnswers;
+  workflow_resolutions?: WorkflowResolution[];
+}
+
+export interface WorkflowResolution {
+  conflict_id: string;
+  quote: string;
+  start: number;
+  end: number;
+  previous_alternative?: string;
 }
 
 export interface GuidedAnswers {

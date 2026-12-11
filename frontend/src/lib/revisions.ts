@@ -1,5 +1,22 @@
-import type { Finding, GuidedAnswers, LocalWorkspaceState } from "./types";
+import type { Finding, GuidedAnswers, LocalWorkspaceState, WorkflowResolution } from "./types";
 import { reservationInputs } from "./discovery";
+import { countCodePoints } from "./offsets";
+
+export type ConfirmedWorkflowRule = {
+  selection: WorkflowResolution;
+  alternative: string;
+};
+
+export function rebaseWorkflowRule(rule: ConfirmedWorkflowRule, source: string): ConfirmedWorkflowRule[] {
+  const { selection, alternative } = rule;
+  const first = source.indexOf(selection.quote);
+  const other = source.indexOf(alternative);
+  if (first < 0 || first !== source.lastIndexOf(selection.quote) ||
+      other < 0 || other !== source.lastIndexOf(alternative)) return [];
+  const start = countCodePoints(source.slice(0, first));
+  return [{ alternative, selection: { ...selection, start, end: start + countCodePoints(selection.quote),
+    previous_alternative: alternative } }];
+}
 
 export type EvidenceChange = { title: string; before: string; after?: string; approvedAgain?: boolean };
 

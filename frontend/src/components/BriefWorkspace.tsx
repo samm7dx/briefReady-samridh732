@@ -10,13 +10,14 @@ import {
   formatQuestionsSection,
 } from "@/lib/clipboard";
 import { countCodePoints, utf8ByteLength } from "@/lib/offsets";
-import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits, type RevisionReview } from "@/lib/revisions";
+import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits, rebaseWorkflowRule, type ConfirmedWorkflowRule, type RevisionReview } from "@/lib/revisions";
 import type { GenerateBriefResponse, GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 import { BeforeYouQuote } from "./BeforeYouQuote";
 import { FindingCard } from "./FindingCard";
 import { StatusTile } from "./RequirementStatus";
 import { WebsiteIntake } from "./WebsiteIntake";
 import { RevisionComparison } from "./RevisionComparison";
+import { WorkflowConflictReview } from "./WorkflowConflictReview";
 import {
   type ActiveEvidenceSelection,
   OriginalRequestPane,
@@ -85,6 +86,7 @@ export function BriefWorkspace() {
   const guidedSourceRef = useRef<{ source: string; answers: GuidedAnswers } | null>(null);
   const reviewedSourceRef = useRef<{ number: number; baseline?: LocalWorkspaceState; guided?: GuidedAnswers }>({ number: 1 });
   const workspaceRef = useRef(workspace);
+  const confirmedRules = useRef<{ source: string; decisions: ConfirmedWorkflowRule[] } | null>(null);
   useEffect(() => { workspaceRef.current = workspace; }, [workspace]);
 
   const codePointCount = countCodePoints(requestText);
@@ -92,7 +94,7 @@ export function BriefWorkspace() {
   const isOverLimit =
     codePointCount > MAX_CODE_POINTS || byteCount > MAX_UTF8_BYTES;
 
-  const submitAnalysis = async (source = requestText) => {
+  const submitAnalysis = async (source = requestText, choice?: ConfirmedWorkflowRule) => {
     if (isLoading) return;
 
     if (!source.trim()) {
@@ -125,6 +127,10 @@ export function BriefWorkspace() {
     try {
       const guided = guidedSourceRef.current;
       const guidedAnswers = guided && (source === guided.source || source.startsWith(`${guided.source}\n\nClient clarification:\n`)) ? guided.answers : undefined;
+      const previousRules = confirmedRules.current?.source === source ? confirmedRules.current.decisions :
+        confirmedRules.current?.decisions.flatMap(rule => rebaseWorkflowRule(rule, source)) ?? [];
+      const rules = choice ? [...previousRules.filter(rule => rule.selection.conflict_id !== choice.selection.conflict_id), choice] : previousRules;
+      const resolutions = rules.map(rule => rule.selection);
       const result = await generateBrief(
         {
           request_text: source,
@@ -132,6 +138,7 @@ export function BriefWorkspace() {
           output_language: "en",
           question_language: "und",
           ...(guidedAnswers ? { guided_answers: guidedAnswers } : {}),
+          ...(resolutions.length ? { workflow_resolutions: resolutions } : {}),
         },
         controller.signal
       );
@@ -157,9 +164,12 @@ export function BriefWorkspace() {
       }
       reviewedSourceRef.current.guided = guidedAnswers;
       reviewedSourceRef.current.baseline = baseline;
+      confirmedRules.current = { source, decisions: rules.filter(({ selection }) => baseline.findings.some(finding =>
+        finding.id === `f-resolved-${selection.conflict_id.slice(3)}` && finding.evidence[0]?.start === selection.start,
+      )) };
       setWorkspace(next);
       setShowDiscovery(false);
-      setRefinement("");
+      if (!choice) setRefinement("");
       setActiveEvidence(null);
     } catch (err) {
       if (seq !== requestSeqRef.current) return;
@@ -419,6 +429,8 @@ export function BriefWorkspace() {
       {workspace && (
         <div hidden={showDiscovery}>
         {revisionReview && <div className="mb-6"><RevisionComparison review={revisionReview} /></div>}
+        <WorkflowConflictReview key={workspace.originalRequest} findings={workspace.findings} busy={isLoading}
+          onConfirm={selection => void submitAnalysis(workspace.originalRequest, selection)} />
         <section className="mb-6 rounded-3xl border border-teal-200 bg-white/80 p-6" aria-label="Improve the brief">
           <h2 className="font-serif text-2xl">One more detail can change the whole picture.</h2>
           <label htmlFor="brief-refinement" className="mt-2 block text-sm text-slate-600">Answer an open question or explain a correction. We’ll analyse the updated source again.</label>

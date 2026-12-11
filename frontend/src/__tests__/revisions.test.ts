@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits } from "@/lib/revisions";
+import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits, rebaseWorkflowRule } from "@/lib/revisions";
 import type { GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 
 function snapshot(guided: GuidedAnswers, idPrefix: string, checked = false): LocalWorkspaceState {
@@ -55,4 +55,19 @@ it("reviews a 30-to-15-minute change and keeps unrelated checks despite new find
   expect(keepUnchangedEdits(baseline, edited, regenerated).fields.map(field => [field.value, field.status])).toEqual([
     ["Manual note", "user_edited"], ["15 minutes", "confirmed"],
   ]);
+});
+
+it("rebases a confirmed rule only while both quotes are unique in the new source", () => {
+  const rule = {
+    selection: { conflict_id: "cg-workflow-hold", quote: "only reserve after payment", start: 0, end: 26 },
+    alternative: "Hold before payment",
+  };
+  const prefix = "🧵 New detail. ";
+  const prior = "Hold before payment; ";
+  const revised = prefix + prior + rule.selection.quote;
+  const [rebased] = rebaseWorkflowRule(rule, revised);
+  expect(rebased.selection.start).toBe(Array.from(prefix + prior).length);
+  expect(rebased.selection.previous_alternative).toBe(rule.alternative);
+  expect(rebaseWorkflowRule(rule, revised + "; " + rule.alternative)).toEqual([]);
+  expect(rebaseWorkflowRule(rule, prefix + rule.selection.quote)).toEqual([]);
 });

@@ -140,15 +140,26 @@ class GuidedAnswers(StrictModel):
     answers: list[GuidedAnswer] = Field(max_length=80)
 
 
+class WorkflowResolution(StrictModel):
+    conflict_id: Id
+    quote: ShortText
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    previous_alternative: ShortText | None = None
+
+
 class GenerateBriefRequest(StrictModel):
     request_text: Annotated[str, StringConstraints(min_length=1, max_length=12000)]
     client_language: LanguageTag = "und"
     output_language: LanguageTag = "en"
     question_language: LanguageTag = "und"
     guided_answers: GuidedAnswers | None = None
+    workflow_resolutions: list[WorkflowResolution] = Field(default_factory=list, max_length=8)
 
     @model_validator(mode="after")
     def validate_source(self) -> GenerateBriefRequest:
+        if len({item.conflict_id for item in self.workflow_resolutions}) != len(self.workflow_resolutions):
+            raise ValueError("workflow resolutions must be unique")
         if not self.request_text.strip():
             raise ValueError("request_text must contain non-whitespace text")
         if len(self.request_text.encode("utf-8")) > 48 * 1024:

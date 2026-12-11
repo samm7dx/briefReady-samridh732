@@ -2,7 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BriefWorkspace } from "@/components/BriefWorkspace";
-import type { GenerateBriefResponse } from "@/lib/types";
+import type { Finding, GenerateBriefResponse } from "@/lib/types";
 
 const SAMPLE_RESPONSE: GenerateBriefResponse = {
   contract_version: "1.0.0",
@@ -123,6 +123,51 @@ describe("BriefWorkspace", () => {
     fireEvent.click(screen.getByRole("button", {name:"Business owner"}));
     fireEvent.click(screen.getByRole("button", {name:"Continue"}));
     expect(screen.getByRole("button", {name:"Internal tools and operations"})).toBeVisible();
+  });
+
+  it("keeps workflow rules open until the client confirms an exact source quote", async () => {
+    const original = "🧥 Hold before payment; only reserve after payment.";
+    const evidence = ["Hold before payment", "only reserve after payment"].map(quote => {
+      const start = Array.from(original.slice(0, original.indexOf(quote))).length;
+      return { kind: "source_quote" as const, source: "original_request" as const, quote, start, end: start + quote.length };
+    });
+    const pending: Finding = {
+      ...SAMPLE_RESPONSE.findings[1], id: "f-conflict-workflow-hold", field_id: "workflow-hold", title: "Reservation timing",
+      conflict_group_id: "cg-workflow-hold", evidence,
+    };
+    const chosen: Finding = {
+      ...pending, id: "f-resolved-workflow-hold", conflict_group_id: null, category: "confirmed", state: "verified",
+      description: evidence[1].quote, evidence: [evidence[1]],
+    };
+    const field = { id: "bf-workflow-hold", label: "Reservation timing", value: "To be confirmed", status: "to_be_confirmed" as const, source_finding_ids: [pending.id] };
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({
+        ...SAMPLE_RESPONSE, original_request: original, findings: [pending],
+        editable_brief: { ...SAMPLE_RESPONSE.editable_brief, fields: [field] },
+      }))
+      .mockResolvedValueOnce(Response.json({
+        ...SAMPLE_RESPONSE, original_request: original, findings: [chosen],
+        editable_brief: { ...SAMPLE_RESPONSE.editable_brief, fields: [{ ...field, value: chosen.description, status: "confirmed" }] },
+      }));
+    render(<BriefWorkspace />);
+    fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: original } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+    const panel = within(await screen.findByRole("region", { name: "Review workflow rules" }));
+    const confirm = panel.getByRole("button", { name: "Confirm selected rule" });
+    expect(panel.getByRole("radio", { name: "Hold before payment" })).toBeVisible();
+    expect(confirm).toBeDisabled();
+    fireEvent.click(panel.getByRole("radio", { name: "only reserve after payment" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(confirm);
+    expect(await panel.findByText("Reservation timing · Client confirmed")).toBeVisible();
+    const request = JSON.parse(fetchMock.mock.calls[1][1]!.body as string);
+    expect(request.request_text).toBe(original);
+    expect(request.workflow_resolutions).toEqual([{
+      conflict_id: "cg-workflow-hold", quote: evidence[1].quote, start: evidence[1].start, end: evidence[1].end,
+    }]);
+    fireEvent.click(screen.getByText("Edit your brief"));
+    expect(screen.getByLabelText("Reservation timing")).toHaveValue("only reserve after payment");
+    expect(screen.queryByRole("region", { name: "Compare revisions" })).toBeNull();
   });
 
   it("shows both successful request revisions and flags lost wording in the workspace", async () => {

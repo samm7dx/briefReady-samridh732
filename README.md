@@ -50,6 +50,12 @@ Start the API and frontend in two terminals using the [development guide](docs/D
 
 The notebook separates recorded answers from unfinished decisions. The final brief preserves the Round 2 **Confirmed**, **Unclear**, and **Missing** categories, with a prioritized follow-up list and a deliverables checklist. **Confirmed** refers to evidence in the request. A test becomes an approved client decision only when the client accepts it.
 
+## Try the Round 3 workflows locally
+
+1. Generate a guided brief after approving a 30-minute retail hold. Return to discovery, change it to 15 minutes, and generate again. **Compare revisions** shows the stale acceptance test, the changed rule, and both source versions. Comparisons are kept in the current browser tab.
+2. Choose **Bookings → Appointment or service → Staff approval** and enter an approver. Review the next decisions, then switch to **Automatic confirmation**. The staff-only questions and answers drop out. A custom application with **Review and approve** also supports a sequence of two approvers.
+3. Paste “Build an online store. Hold before payment; only reserve after payment.” The brief flags both statements. In **Review workflow rules**, select the rule and confirm it. The brief reflects that choice and keeps the original request. Rules recognize specific hold, payment channel, and role-based access conflicts.
+
 ## How it works
 
 Next.js runs the interview and keeps temporary answers in browser memory. FastAPI validates the submitted transcript and its optional stable question IDs. The mock or Gemini provider proposes findings, and backend rules verify exact source quotes, compute Unicode offsets, flag supported contradictions, and compose the draft. Paste-only requests use the same API without guided metadata.
