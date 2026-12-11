@@ -1,11 +1,12 @@
 # BriefReady Round 2 Execution Plan
 
-For the current architecture review, guided-intake design, and next implementation order, see [BriefReady technical plan](../TECHNICAL_PLAN.md). This document records the original Round 2 delivery milestones.
+This document records the original Round 2 delivery milestones. See the [published Round 2 PDF](briefready-round-2-the-build.pdf), [live Render demo](https://briefready-samridh732.onrender.com), and the [delivery record below](#8-round-2-build-pdf) for the shipped build.
 
 **Owner:** Samridh Raj (solo developer)  
 **Round 2 window supplied by team:** 5 Dec 2026, 10:00 AM IST – 8 Dec 2026, 10:00 AM IST  
-**Planning status:** Batches 1–2 implemented and verified. Batch 3 in progress.  
-**Current planning date:** 6 Dec 2026. Confirm local time and remaining organizer window before committing to estimates.
+**Original planning date:** 6 Dec 2026
+
+**Delivery status:** Public demo and final PDF published. The Round 2 form submission status is unverified.
 
 ## 1. Delivery strategy
 
@@ -36,8 +37,8 @@ Estimates are solo focused-work estimates, not guarantees. Milestones are ordere
 | **8. P1 multilingual text gate — Deferred** | Decide supported set from actual model/service behavior; add source/output/question language fields; test selected non-English cases with reviewer; state fallback/limitations. | Bounded multilingual support or explicit deferral. | Source preserved; source evidence remains original-language text; output language distinct; no unsupported coverage claim. | 7 stable; model suitability | 1–3 h | ⏳ Deferred (P1) |
 | **9. P2 voice decision — Deferred** | Check time, credentials, provider terms, supported languages. If proceeding: audio capture/upload, speech adapter, transcript correction/approval, then invoke text pipeline. | Optional tested speech path or documented deferral. | No analysis before transcript approval; supported utterance set tested; no universal dialect claim. | P0/P1 stable; speech provider | 3–6 h | ⏳ Deferred (P2, default) |
 | **10. Provider integration — Completed** | Select and wire real LLM provider (Google Gemini gemini-3.5-flash-lite); validate structured output, retries, evidence gate, I2 ranking, I3 conflicts; replace mock in `create_app()`. | `GeminiStructuredBriefProvider` adapter using `google-genai` SDK; `BRIEFREADY_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`; smoke tests pass. | Representative requests produce contract-valid output; all error modes mapped; provider terms documented; **no fallback to mock** — missing key produces explicit configuration error. | OD-01–OD-03 resolved | 2–4 h | ✅ Done |
-| **11. Deployment & independent access — Batch 3B** | Deploy frontend/API; configure production `BRIEFREADY_CORS_ORIGINS`, `NEXT_PUBLIC_API_BASE_URL`, HTTPS; run smoke test from clean/incognito browser; verify cold start and provider. | Public judge-accessible application URL. | Judge can use P0 without account or assistance; API health and generation path work from deployed site. | 10; hosting credentials | 2–4 h | ⏳ Pending |
-| **12. Submission/documentation — Batch 3B** | Record actual completed features, stack/provider, architecture, tests, limitations; update project PDF; links/repository/contribution; disclose AI/reuse; verify organizer submission route and deadline. | Updated submission package and submitted entry. | All materials accurate and accessible; submitted before deadline; no unverified claims. | 11; organizer instructions | 2–3 h | ⏳ Pending |
+| **11. Deployment & independent access — Completed** | Package the static frontend and API in one Render service. | Public HTTPS demo using mock analysis. | Unauthenticated health and generation requests pass. | Hosting | 2–4 h | ✅ Deployed |
+| **12. Submission documentation — Published** | Record the deployed features, architecture, tests, limits, contributions, and proposed improvements. | Final seven-page PDF in the public repository. | The PDF links the live build and repository and documents verification separately from open work. | 11; organizer instructions | 2–3 h | ✅ PDF published |
 
 ## 3. Language-provider research gate
 
@@ -117,7 +118,7 @@ Batches 1–2 are complete and verified (36 backend tests, 6 frontend tests, liv
 
 ## 8. Round 2 Build PDF
 
-Prepare a short judge-facing update to the Round 1 proposal. Use the public build and its test evidence as the source for every completion claim.
+The [final seven-page PDF](briefready-round-2-the-build.pdf) describes the public build, the Round 1 changes, and the three proposed Round 3 commitments.
 
 **Entry details from the Round 1 cover.** CodeCrafters India 2026, team `samridh732`, Samridh Raj (solo participant and team leader). In the form, use the same leader email as Round 1. The event options and exact field wording come from the Round 2 form supplied in chat. [Round 1 plan](briefready-round-1-plan.pdf)
 
@@ -133,22 +134,25 @@ Prepare a short judge-facing update to the Round 1 proposal. Use the public buil
 
 The rubric gives 30 points to the end-to-end workflow, 25 to technical depth and reliability, 20 to progress against the plan, 15 to the three named improvements, and 10 to usability. Lead with a reproducible walkthrough and evidence. [Official problem statement](briefready-problem-statement.pdf) · [Requirements traceability](ROUND2_REQUIREMENTS_TRACEABILITY.md)
 
-### Proposed four-page layout
+### Published report
 
-1. **What shipped and how to try it.** Include the live site and repository as clickable links. Use one synthetic request for the core path. Show the original wording, an evidence-linked finding, an unclear phrase, a missing decision, and the editable result. Give a short second path for guided discovery using the jacket reservation scenario. Capture screenshots from the verified public build.
-2. **Architecture and technical decisions.** Show the Next.js static UI and FastAPI on one Docker/Render service. Trace text and stable guided answers through Pydantic validation, the active provider, exact-quote and offset checks, gap and conflict rules, and the brief composer. State that the deployed service reports `mock` and uses deterministic analysis. Describe the optional Gemini adapter separately, plus browser/OS speech, data handling, core libraries, and any reused assets or templates.
-3. **Round 1 comparison and test evidence.** Show planned versus shipped behavior for I1–I3. Explain why guided discovery and reservation test approval were added alongside paste input, why the provider configuration changed, and why a single public service was chosen. Record the deployed commit, observed results, test counts and limits. Distinguish local automated checks, public HTTP checks, incognito browser walkthroughs and any genuine user feedback.
-4. **Known limitations, three Round 3 commitments and contribution.** Record browser speech failures and the typing/device-dictation alternatives, the supported scope of mock and conflict rules, and any unverified provider or user tests. Include the solo contribution and significant AI/tooling disclosure. Use the same three commitments in the PDF and form.
+| Pages | Material |
+|---|---|
+| 1–2 | Public links, submission requirements, end-to-end workflow, and the jacket reservation example |
+| 3–4 | Illustrated deployment architecture, evidence verification, API contract, models, and data flow |
+| 5–6 | Changes from Round 1, verification evidence, rubric, contribution, and known limits |
+| 7 | Three proposed Round 3 commitments with judge demonstrations and pass conditions |
 
 ### Proposed Round 3 commitments
 
-1. **Track evidence across client revisions.** Compare two revisions of a brief and flag affected findings and approved tests when their source wording changes or disappears. Demonstrate a changed reservation rule invalidating its earlier approval.
-2. **Ask follow-ups in dependency order.** Implement decision dependencies for service bookings and one custom approval workflow. Demonstrate that changing a prerequisite updates the follow-up order and that answered questions stay out of the shortlist.
-3. **Resolve workflow contradictions with client confirmation.** Expand checks to conflicting reservation holds, payment rules and access permissions in supported scenarios. Display both source statements and let the client confirm which rule updates the brief.
+| Commitment | Judge demonstration | Pass condition |
+|---|---|---|
+| **1. Track evidence across revisions** | Approve a 30-minute hold in revision A, then change it to 15 minutes in revision B. | The affected finding and test return for review, linked to the changed wording. Unrelated decisions keep their status. |
+| **2. Rank by decision dependencies** | In the service-booking flow, select staff approval and name an approver. Then switch to automatic confirmation. Apply the same dependency logic to one custom approval flow. | The shortlist reflects the new prerequisite. Answered and inapplicable questions stay off it. |
+| **3. Resolve workflow contradictions** | Enter both “hold before payment” and “only reserve after payment” for the same item. Choose which rule applies. | The review shows both quotes, waits for confirmation, and updates the brief to reflect the chosen rule. The supported coverage includes hold, payment, and access rules. |
 
 ### Evidence and release steps
 
 - **Verified public HTTP:** The [Render homepage](https://briefready-samridh732.onrender.com), [health endpoint](https://briefready-samridh732.onrender.com/health), and synthetic generation requests worked without sign-in. Health reported `mock`. The API retained both quotes in a scope conflict and carried a guided reservation acceptance check into the brief without re-asking for the hold duration.
-- **Capture next:** Run paste → review → edit → copy and the jacket interview → reservation rules → approval → brief in an incognito window. Capture the conflict review with the request “Build a one-page website with 5 pages for products.” Record browser, device, deployed commit, expected outcome, actual outcome, and a screenshot for each judge-facing claim. For voice, record real microphone behavior separately from simulated tests.
-- **Update the existing draft:** Replace its pending deployment status, refresh counts from the release commit, include the live screenshots, and preserve the original Round 1 PDF. The existing draft is in `output/pdf/BriefReady-Round-2-Draft.pdf` when available locally.
-- **Confirm submission timing and access:** Check the original organizer notice for the final cutoff or any extension. Use the eligible release commit if it differs from the latest work. Export the updated PDF, review every page at normal zoom, upload it to Drive as **Anyone with the link → Viewer**, then open the live app, public repo and Drive PDF in incognito before the team leader submits.
+- **Verification limits:** Public checks exercised the app and API over HTTP. The guided walkthrough ran locally. Physical microphone testing, hosted Gemini generation, and external participant feedback are tracked separately. [Development log](../DEVELOPMENT_LOG.md#round-2-release-verification)
+- **Form access:** The form asks for a Google Drive Viewer link and incognito checks of all submitted URLs. The public GitHub PDF provides an additional copy. The form submission and Drive sharing status are unverified.
