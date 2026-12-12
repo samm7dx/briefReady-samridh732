@@ -70,6 +70,10 @@ def test_workflow_rule_requires_confirmation_and_updates_the_brief(client, first
     "Build a website. Do not hold before payment. Only reserve after payment.",
     "Build a website. Only staff can edit requests. All users can view requests.",
     "Build a website. Accept cash and online payments.",
+    "Build a website. Product A: hold before payment. Product B: only reserve after payment.",
+    "Build a website. Store pickup: cash payments only. Delivery: online payments only.",
+    "Build a website. Never accept cash payments only. Online payments only.",
+    "Build a website. Online payments only; cash only is an old rule that was replaced.",
 ])
 def test_compatible_or_scoped_rules_do_not_raise_conflicts(client, source):
     result = client.post("/api/v1/briefs/generate", json={"request_text": source})

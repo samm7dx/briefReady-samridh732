@@ -18,17 +18,19 @@ _PAYMENT = (
 )
 _CLAUSE = re.compile(r"[^.!?;\n]+")
 _SCOPED = re.compile(r"\b(?:if|unless|except|when|for(?! the same (?:item|product|slot)\b))\b", re.I)
-_NEGATED = re.compile(r"\b(?:never|not|don't|do not|cannot|can't)\s+$", re.I)
+_NEGATED = re.compile(r"\b(?:never|not|don't|do not|cannot|can't)\s+(?:(?:accept|allow|permit|use|offer)\s+)?$", re.I)
+_LABELED_SCOPE = re.compile(r"^\s*(?:(?:product|item|service|booking)\s+[^:]{1,30}|store pickup|delivery)\s*:", re.I)
+_SUPERSEDED = re.compile(r"^\s+is (?:an? |the )?(?:old|previous|superseded|obsolete)\b", re.I)
 
 
 def _matches(source: str, pattern: str) -> list[Evidence]:
     matches: list[Evidence] = []
     for clause in _CLAUSE.finditer(source):
         text = clause.group()
-        if _SCOPED.search(text):
+        if _SCOPED.search(text) or _LABELED_SCOPE.search(text):
             continue
         for match in re.finditer(pattern, text, re.I):
-            if _NEGATED.search(text[:match.start()]):
+            if _NEGATED.search(text[:match.start()]) or _SUPERSEDED.search(text[match.end():]):
                 continue
             start = clause.start() + match.start()
             end = clause.start() + match.end()
@@ -96,7 +98,7 @@ def review_workflow_rules(
 
 
 def overlaps_workflow_rule(finding: Finding, alternatives: list[Evidence]) -> bool:
-    if finding.field_id != "features_constraints":
+    if finding.field_id not in {"features_constraints", "detail-access-roles"}:
         return False
     return any(
         quote.start is not None and quote.end is not None and
