@@ -13,6 +13,7 @@ from app.providers.base import (
 )
 from app.schemas.brief import GenerateBriefRequest, GenerateBriefResponse
 from app.schemas.errors import BriefReadyAPIError
+from app.services.brief_details import enrich_brief
 from app.services.composer import compose_brief_response
 from app.services.evidence import verify_candidate_findings
 from app.services.guided import guided_findings, guided_open_decisions
@@ -120,12 +121,13 @@ async def run_analysis_pipeline(
             ) for reply in explicit_answers
         )
     ]
+    grounded = [
+        *workflow_findings,
+        *(finding for finding in [*explicit_answers, *provider_findings]
+          if not overlaps_workflow_rule(finding, workflow_alternatives)),
+        *guided_open_decisions(request.guided_answers),
+    ]
     ruled_findings = apply_deterministic_rules(
-        prepared.original_request, [
-            *workflow_findings,
-            *(finding for finding in [*explicit_answers, *provider_findings]
-              if not overlaps_workflow_rule(finding, workflow_alternatives)),
-            *guided_open_decisions(request.guided_answers),
-        ],
+        prepared.original_request, enrich_brief(prepared.original_request, request.guided_answers, grounded),
     )
     return compose_brief_response(prepared, ruled_findings, verification.review_items)

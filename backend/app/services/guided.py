@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from app.schemas.brief import Evidence, Finding, FindingCategory, FindingState, GuidedAnswers
+from app.services.brief_details import DETAILS
 
 
 _QUESTIONS: dict[str, tuple[str, str]] = {
@@ -42,17 +43,8 @@ _DECISIONS = {
     "features": ("features_constraints", "Requested features"),
     "catalogue": ("features_constraints", "Catalogue contents"),
     "offer": ("features_constraints", "Products or services offered"),
-    "filters": ("features_constraints", "Catalogue filters"),
     "customisation": ("features_constraints", "Product customisation"),
     "bookings": ("features_constraints", "Booking workflow"),
-    "serviceConfirmation": ("features_constraints", "Service booking confirmation"),
-    "serviceApprover": ("features_constraints", "Service booking approver"),
-    "serviceDecline": ("features_constraints", "Declined booking behavior"),
-    "serviceAvailability": ("features_constraints", "Automatic booking availability"),
-    "approval": ("features_constraints", "Request approval workflow"),
-    "approvalOwner": ("features_constraints", "First request approver"),
-    "approvalSecond": ("features_constraints", "Second request approver"),
-    "approvalCondition": ("features_constraints", "Automatic request approval rule"),
     "holdDuration": ("features_constraints", "Reservation expiry"),
     "holdVisibility": ("features_constraints", "Availability during a hold"),
     "depositRule": ("features_constraints", "Reservation deposit"),
@@ -63,6 +55,8 @@ _DECISIONS = {
     "content": ("content_assets", "Content ownership"),
     "budget": ("budget", "Budget"),
     "success": ("definition_of_done", "Acceptance checks"),
+    **{detail.guided_id: (field, detail.label) for field, detail in DETAILS.items() if detail.guided_id},
+    **{f"followup-{field}": (field, detail.label) for field, detail in DETAILS.items()},
 }
 
 

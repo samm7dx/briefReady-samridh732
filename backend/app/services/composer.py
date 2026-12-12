@@ -12,6 +12,7 @@ from app.schemas.brief import (
     ReviewItem,
 )
 from app.schemas.errors import BriefReadyAPIError
+from app.services.brief_details import DETAILS
 from app.services.input_guard import PreparedInput
 from app.services.rules_engine import NINE_FIELD_CATALOGUE
 
@@ -126,6 +127,17 @@ def compose_brief_response(
         )
 
     for field_id, workflow in by_field.items():
+        if detail := DETAILS.get(field_id):
+            confirmed = [f for f in workflow if f.category == FindingCategory.CONFIRMED]
+            unresolved = [f for f in workflow if f.category != FindingCategory.CONFIRMED]
+            sources = (confirmed if not unresolved else unresolved)[:10]
+            brief_fields.append(EditableBriefField(
+                id=f"bf-{field_id}", label=detail.label,
+                value="; ".join(f.description for f in confirmed)[:1000] if confirmed and not unresolved else "To be confirmed",
+                status="confirmed" if confirmed and not unresolved else "to_be_confirmed",
+                source_finding_ids=[f.id for f in sources],
+            ))
+            continue
         if not field_id.startswith("workflow-"):
             continue
         finding = next((item for item in workflow if item.id.startswith(("f-conflict-workflow-", "f-resolved-workflow-"))), None)
@@ -173,9 +185,11 @@ def compose_brief_response(
         if f.category in (FindingCategory.UNCLEAR, FindingCategory.MISSING):
             unresolved_by_field.setdefault(f.field_id, []).append(f)
 
-    candidate_questions: list[tuple[int, str, ClientQuestion]] = []
+    candidate_questions: list[tuple[int, int, ClientQuestion]] = []
     for field_id, u_findings in unresolved_by_field.items():
         has_conflict = any(f.conflict_group_id is not None for f in u_findings)
+        detail = DETAILS.get(field_id)
+        needs_currency = field_id == "budget" and any(f.title == "Budget currency unclear" for f in u_findings)
         if has_conflict:
             priority = "P1"
             reason = "Resolves conflicting statements in the request."
@@ -183,6 +197,13 @@ def compose_brief_response(
                 q_text = f"Which source statement should we use for {u_findings[0].title.lower()}?"
             else:
                 q_text = f"The request has conflicting details for {field_id.replace('_', ' ')} — which should we follow?"
+        elif needs_currency:
+            priority, reason = "P1", "Needed to interpret the amount already supplied."
+            q_text = "What currency is that budget in?"
+        elif detail:
+            priority = detail.priority
+            reason = detail.reason
+            q_text = detail.question
         else:
             priority, reason = _FIELD_PRIORITY.get(field_id, ("P2", "Clarifies open requirement."))
             q_text = next(
@@ -196,12 +217,10 @@ def compose_brief_response(
                     field_id, f"Can you clarify the requirements for {field_id.replace('_', ' ')}?"
                 ),
             )
-            if field_id == "budget" and any(f.title == "Budget currency unclear" for f in u_findings):
-                q_text = "What currency is that budget in?"
             if field_id == "definition_of_done" and any(f.description.casefold() == "testing" for f in u_findings):
                 q_text = "What should a user be able to finish in the final test?"
             if field_id == "responsibilities" and any(
-                f.category == FindingCategory.CONFIRMED and f.id.startswith("f-guided-")
+                f.category == FindingCategory.CONFIRMED
                 for f in by_field.get("content_assets", [])
             ):
                 q_text = "Who will handle launch and ongoing maintenance?"
@@ -209,7 +228,7 @@ def compose_brief_response(
         candidate_questions.append(
             (
                 _PRIORITY_RANK[priority],
-                field_id,
+                0 if has_conflict else 1 if detail or needs_currency else 2,
                 ClientQuestion(
                     id=f"q-{field_id.replace('_', '-')}",
                     text=q_text,
@@ -220,7 +239,7 @@ def compose_brief_response(
             )
         )
 
-    candidate_questions.sort(key=lambda item: item[0])
+    candidate_questions.sort(key=lambda item: item[:2])
     client_questions = [q for _, _, q in candidate_questions[:7]]
 
     editable_brief = EditableBrief(

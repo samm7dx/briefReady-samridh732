@@ -14,6 +14,7 @@ from app.providers.base import (
     StructuredBriefProvider,
 )
 from app.schemas.brief import CandidateExtraction, CandidateFinding
+from app.services.brief_details import stated_quote
 
 MockScenario = Literal[
     "auto",
@@ -175,13 +176,16 @@ class MockStructuredBriefProvider(StructuredBriefProvider):
             (r"\bbusiness website\b", "Business website requested", "The request asks for a business website."),
             (r"\bfood app\b", "Food ordering app requested", "The request asks for a food ordering app."),
             (r"\blearning site\b", "Learning site requested", "The request asks for a learning site."),
+            (r"\b(?:build|create|launch|need|want|develop) (?:a |the )?store\b", "Store requested", "The request asks for a store."),
+            (r"\b(?:build|create|launch|need|want|develop) (?:a |the )?portal\b", "Portal requested", "The request asks for a portal."),
+            (r"\b(?:créer|concevoir|développer|construire) un site web\b", "Website requested", "The request asks for a website."),
             (r"\bwebsite\b", "Website requested", "The request asks for a website."),
             (r"\bweb app\b", "Web application requested", "The request asks for a web application."),
             (r"\bmobile app\b", "Mobile app requested", "The request asks for a mobile app."),
             (r"\bapp\b", "Application requested", "The request asks for an application."),
         ]
         for pattern, title, desc in deliverable_patterns:
-            quote = _find_exact_span(text, pattern)
+            quote = stated_quote(text, pattern)
             if quote:
                 findings.append(
                     CandidateFinding(
@@ -199,12 +203,14 @@ class MockStructuredBriefProvider(StructuredBriefProvider):
             (r"\bbrowse products\b", "Product browsing requested", "Customers can browse products."),
             (r"\badd to cart\b", "Shopping cart requested", "Customers can add items to a cart."),
             (r"\bmanage students and attendance\b", "Student & attendance management", "App must manage students and attendance."),
+            (r"\b(?:register (?:classroom )?attendance|track attendance)\b", "Attendance tracking requested", "The request specifies attendance tracking."),
+            (r"\bmultilingual navigation\b", "Multilingual navigation requested", "The request specifies multilingual navigation."),
             (r"\border from nearby restaurants\b", "Nearby restaurant ordering", "Users can order from nearby restaurants."),
-            (r"\bbook appointments online\b", "Online appointment booking", "Patients can book appointments online."),
+            (r"\bbook appointments online\b", "Online appointment booking", "Users can book appointments online."),
             (r"\bcourses and progress tracking\b", "Courses and progress tracking", "Site includes courses and progress tracking."),
         ]
         for pattern, title, desc in feature_patterns:
-            quote = _find_exact_span(text, pattern)
+            quote = stated_quote(text, pattern)
             if quote:
                 findings.append(
                     CandidateFinding(
