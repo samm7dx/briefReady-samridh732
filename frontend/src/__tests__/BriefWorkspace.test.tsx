@@ -125,6 +125,36 @@ describe("BriefWorkspace", () => {
     expect(screen.getByRole("button", {name:"Internal tools and operations"})).toBeVisible();
   });
 
+  it("keeps each intake draft and prints the generated brief", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    let finishAnalysis!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => { finishAnalysis = resolve; }));
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    render(<BriefWorkspace />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Business owner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
+    const request = screen.getByRole("textbox", { name: "Client Project Request" });
+    fireEvent.change(request, { target: { value: "Build a site for jacket resale." } });
+    fireEvent.click(screen.getByRole("button", { name: "Guided intake" }));
+    expect(screen.getByRole("button", { name: "Internal tools and operations" })).toBeVisible();
+    expect(request).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
+    expect(request).toHaveValue("Build a site for jacket resale.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Analyzing request…");
+    finishAnalysis(Response.json(SAMPLE_RESPONSE));
+    const output = within(await screen.findByRole("article", { name: "Printed project brief" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft ready");
+    expect(screen.queryByRole("button", { name: "Guided intake" })).not.toBeInTheDocument();
+    fireEvent.click(output.getByRole("link", { name: /Review all questions/ }));
+    expect(output.getByRole("heading", { name: /Client Questions/ })).toBeVisible();
+    fireEvent.click(output.getByRole("button", { name: "Print brief" }));
+    expect(print).toHaveBeenCalledOnce();
+  });
+
   it("keeps workflow rules open until the client confirms an exact source quote", async () => {
     const original = "🧥 Hold before payment; only reserve after payment.";
     const evidence = ["Hold before payment", "only reserve after payment"].map(quote => {
@@ -150,6 +180,7 @@ describe("BriefWorkspace", () => {
         editable_brief: { ...SAMPLE_RESPONSE.editable_brief, fields: [{ ...field, value: chosen.description, status: "confirmed" }] },
       }));
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
     fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: original } });
     fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
     const panel = within(await screen.findByRole("region", { name: "Review workflow rules" }));
@@ -186,6 +217,7 @@ describe("BriefWorkspace", () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(reply(oldRequest, "30 minutes")).mockResolvedValueOnce(reply(newRequest, "15 minutes"));
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
     const submit = (source: string) => {
       fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: source } });
       fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
@@ -232,6 +264,7 @@ describe("BriefWorkspace", () => {
     })));
 
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
     fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: original } });
     fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
     const review = within(await screen.findByRole("region", { name: "Before you quote" }));
@@ -252,6 +285,7 @@ describe("BriefWorkspace", () => {
   it("rejects whitespace-only input without calling backend", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
 
     const textarea = screen.getByLabelText("Client Project Request");
     fireEvent.change(textarea, { target: { value: "   \n  " } });
@@ -275,6 +309,7 @@ describe("BriefWorkspace", () => {
     );
 
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
 
     fireEvent.change(screen.getByLabelText("Client Project Request"), {
       target: { value: "🚀 Build a modern website quickly." },
@@ -358,6 +393,7 @@ describe("BriefWorkspace", () => {
       );
 
     render(<BriefWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
     const textarea = screen.getByLabelText("Client Project Request");
     fireEvent.change(textarea, {
       target: { value: "🚀 Build a modern website quickly." },

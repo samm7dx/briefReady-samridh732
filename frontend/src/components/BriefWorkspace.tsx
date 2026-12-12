@@ -13,6 +13,7 @@ import { countCodePoints, utf8ByteLength } from "@/lib/offsets";
 import { compareEvidence, keepUnchangedChecks, keepUnchangedEdits, rebaseWorkflowRule, type ConfirmedWorkflowRule, type RevisionReview } from "@/lib/revisions";
 import type { GenerateBriefResponse, GuidedAnswers, LocalWorkspaceState } from "@/lib/types";
 import { BeforeYouQuote } from "./BeforeYouQuote";
+import { FaxConsole, type IntakeMode } from "./FaxConsole";
 import { FindingCard } from "./FindingCard";
 import { StatusTile } from "./RequirementStatus";
 import { WebsiteIntake } from "./WebsiteIntake";
@@ -63,6 +64,7 @@ function toWorkspaceState(res: GenerateBriefResponse): LocalWorkspaceState {
 export function BriefWorkspace() {
   const [requestText, setRequestText] = useState("");
   const [showDiscovery, setShowDiscovery] = useState(true);
+  const [intakeMode, setIntakeMode] = useState<IntakeMode>("guided");
   const [refinement, setRefinement] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorState, setErrorState] = useState<{
@@ -82,12 +84,21 @@ export function BriefWorkspace() {
   const requestSeqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const requestInputRef = useRef<HTMLTextAreaElement>(null);
+  const pageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const sourcePanelRef = useRef<HTMLDetailsElement>(null);
+  const retryRef = useRef<{ source: string; choice?: ConfirmedWorkflowRule } | null>(null);
   const evidenceTriggerRef = useRef<HTMLElement | null>(null);
   const guidedSourceRef = useRef<{ source: string; answers: GuidedAnswers } | null>(null);
   const reviewedSourceRef = useRef<{ number: number; baseline?: LocalWorkspaceState; guided?: GuidedAnswers }>({ number: 1 });
   const workspaceRef = useRef(workspace);
   const confirmedRules = useRef<{ source: string; decisions: ConfirmedWorkflowRule[] } | null>(null);
   useEffect(() => { workspaceRef.current = workspace; }, [workspace]);
+  useEffect(() => {
+    if (!showDiscovery) pageHeadingRef.current?.focus();
+  }, [showDiscovery]);
+  useEffect(() => {
+    if (showDiscovery && intakeMode === "paste") requestInputRef.current?.focus({ preventScroll: true });
+  }, [showDiscovery, intakeMode]);
 
   const codePointCount = countCodePoints(requestText);
   const byteCount = utf8ByteLength(requestText);
@@ -121,6 +132,7 @@ export function BriefWorkspace() {
     const seq = ++requestSeqRef.current;
 
     setIsLoading(true);
+    retryRef.current = { source, choice };
     setErrorState(null);
     setCopyStatus(null);
 
@@ -275,6 +287,7 @@ export function BriefWorkspace() {
 
   const selectEvidence = (selection: ActiveEvidenceSelection) => {
     evidenceTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (sourcePanelRef.current) sourcePanelRef.current.open = true;
     setActiveEvidence(selection);
   };
 
@@ -291,25 +304,27 @@ export function BriefWorkspace() {
     workspace?.findings.filter((f) => f.category === "missing") ?? [];
 
   return (
-    <div className="app-atmosphere mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+    <div className="fax-workspace">
+      <div className="fax-screen">
+      <div className="fax-masthead">
+        <p className="fax-brand"><span className="fax-mark" aria-hidden="true" />BriefReady</p>
+        {workspace && <button type="button" disabled={isLoading} onClick={() => setShowDiscovery(!showDiscovery)} className="fax-text-key">{showDiscovery ? "View brief" : "Return to discovery"}</button>}
+      </div>
       <header className="app-intro">
-        <div className="app-intro-top">
-          <p className="app-wordmark">BriefReady</p>
-          {workspace && <button type="button" onClick={() => setShowDiscovery(!showDiscovery)} className="quiet-button">{showDiscovery ? "View brief" : "Return to discovery"}</button>}
-        </div>
-        <h1 className="app-title">{showDiscovery ? "Let’s give your idea a shape." : "Review your brief"}</h1>
+        <h1 className="app-title" ref={pageHeadingRef} tabIndex={-1}>{showDiscovery ? "From request to brief." : "Review your brief"}</h1>
         <p className="app-intro-description">
-          {showDiscovery ? "Speak, choose, or write. We’ll work through the details together and keep track of what still needs a decision." : "Review the evidence, settle open decisions, and refine the brief with your developer."}
+          {showDiscovery ? "Answer guided questions or paste a client message to create a project brief." : "Check unresolved decisions, then edit, copy or print your draft."}
         </p>
       </header>
 
-      <div className="mb-8 space-y-4">
-      <div hidden={!showDiscovery}><WebsiteIntake
+      <FaxConsole stage={isLoading ? "processing" : showDiscovery ? "intake" : "output"}
+        mode={intakeMode} intakeVisible={showDiscovery} setMode={mode => { setIntakeMode(mode); setErrorState(null); }}>
+      <div hidden={intakeMode !== "guided"}><WebsiteIntake
         disabled={isLoading}
         onAdd={(text) => {
           setRequestText((current) => current.trim() ? `${current}\n\n${text}` : text);
           setErrorState(null);
-          requestInputRef.current?.focus();
+          setIntakeMode("paste");
         }}
         onGenerate={(text, answers) => {
           guidedSourceRef.current = { source: text, answers };
@@ -318,17 +333,9 @@ export function BriefWorkspace() {
           void submitAnalysis(text);
         }}
       /></div>
-      <details open={!!errorState || (isLoading && !!requestText)}
-        aria-label="Project request input"
-        className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
-      >
-        <summary className="mb-4 cursor-pointer text-sm font-semibold">Paste a message or review your collected answers</summary>
+      <section hidden={intakeMode !== "paste"} aria-label="Project request input" className="fax-input-sheet">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <label
-            id="request-input-heading"
-            htmlFor="project-request-input"
-            className="text-sm font-semibold text-slate-900"
-          >
+          <label id="request-input-heading" htmlFor="project-request-input" className="question-title">
             Client Project Request
           </label>
           {!requestText.trim() && <div className="flex flex-wrap gap-2">
@@ -363,7 +370,7 @@ export function BriefWorkspace() {
             }}
             placeholder='Paste a client message or email here, e.g. "Build a modern website quickly."'
             aria-describedby="request-input-help"
-            className="w-full rounded-lg border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="discovery-answer fax-message"
           />
 
           <div
@@ -383,109 +390,77 @@ export function BriefWorkspace() {
             </span>
           </div>
 
-          {errorState && (
-            <div
-              role="alert"
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900"
-            >
-              <div>
-                <span>{errorState.message}</span>
-                <span className="ml-2 text-xs">({errorState.code})</span>
-              </div>
-              {errorState.retryable && (
-                <button
-                  type="button"
-                  onClick={() => void submitAnalysis()}
-                  className="rounded-md border border-rose-400 bg-white px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                >
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
-
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isLoading ? "Analyzing request…" : "Generate Brief"}
-            </button>
-            {isLoading && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="text-xs text-slate-600"
-              >
-                Preserving original wording and verifying evidence…
-              </span>
-            )}
+            <button type="submit" disabled={isLoading} className="primary-button">Generate Brief</button>
           </div>
         </form>
-      </details>
-      </div>
+      </section>
+      </FaxConsole>
+      {errorState && <div role="alert" className="fax-error">
+        <p>{errorState.message} <span>({errorState.code})</span></p>
+        {errorState.retryable && <button type="button" className="secondary-button" onClick={() => {
+          const retry = retryRef.current;
+          if (retry) void submitAnalysis(retry.source, retry.choice);
+        }}>Retry</button>}
+      </div>}
 
       {workspace && (
-        <div hidden={showDiscovery}>
+        <article hidden={showDiscovery} className="fax-output" aria-label="Printed project brief">
+          <div className="fax-output-actions">
+            <div>
+              <p className="text-sm font-semibold text-amber-950">
+                {workspace.draftLabel}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {copyStatus && (
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className={`text-xs font-medium ${
+                    copyStatus.ok ? "text-emerald-700" : "text-rose-700"
+                  }`}
+                >
+                  {copyStatus.ok
+                    ? `Copied ${copyStatus.target}`
+                    : "Clipboard unavailable — copy manually"}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  void handleCopy(
+                    "complete brief",
+                    formatCompleteBrief(workspace)
+                  )
+                }
+                className="primary-button"
+              >
+                Copy Complete Brief
+              </button>
+              <button type="button" className="secondary-button" onClick={() => window.print()}>Print brief</button>
+            </div>
+          </div>
         {revisionReview && <div className="mb-6"><RevisionComparison review={revisionReview} /></div>}
         <WorkflowConflictReview key={workspace.originalRequest} findings={workspace.findings} busy={isLoading}
           onConfirm={selection => void submitAnalysis(workspace.originalRequest, selection)} />
-        <section className="mb-6 rounded-3xl border border-teal-200 bg-white/80 p-6" aria-label="Improve the brief">
-          <h2 className="font-serif text-2xl">One more detail can change the whole picture.</h2>
+        <details className="fax-accordion mb-5" aria-label="Improve the brief">
+          <summary>Add a clarification</summary>
           <label htmlFor="brief-refinement" className="mt-2 block text-sm text-slate-600">Answer an open question or explain a correction. We’ll analyse the updated source again.</label>
           <textarea id="brief-refinement" value={refinement} onChange={e => setRefinement(e.target.value)} maxLength={2000} rows={3} className="discovery-answer" placeholder="For example: delivery is within Delhi only; the client will supply product photos." />
           <button type="button" disabled={isLoading || !refinement.trim()} className="primary-button" onClick={() => { const updated = `${workspace.originalRequest}\n\nClient clarification:\n${refinement.trim()}`; setRequestText(updated); void submitAnalysis(updated); }}>Update my brief</button>
-        </section>
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-          <div className="min-w-0 lg:sticky lg:top-6">
+        </details>
+        <div className="fax-output-grid">
+          <details ref={sourcePanelRef} className="fax-source">
+            <summary>Original request</summary>
             <OriginalRequestPane
               originalRequest={workspace.originalRequest}
               activeEvidence={activeEvidence}
               onClearHighlight={returnFromEvidence}
             />
-          </div>
+          </details>
 
-          <div className="min-w-0 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
-              <div>
-                <p className="text-sm font-semibold text-amber-950">
-                  {workspace.draftLabel}
-                </p>
-                <p className="text-xs text-amber-800">
-                  Edits update your local brief and clipboard export without
-                  mutating the original request.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {copyStatus && (
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    className={`text-xs font-medium ${
-                      copyStatus.ok ? "text-emerald-700" : "text-rose-700"
-                    }`}
-                  >
-                    {copyStatus.ok
-                      ? `Copied ${copyStatus.target}`
-                      : "Clipboard unavailable — copy manually"}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleCopy(
-                      "complete brief",
-                      formatCompleteBrief(workspace)
-                    )
-                  }
-                  className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  Copy Complete Brief
-                </button>
-              </div>
-            </div>
-
+          <div className="min-w-0 space-y-4">
             <BeforeYouQuote
               workspace={workspace}
               onSelectEvidence={selectEvidence}
@@ -511,7 +486,7 @@ export function BriefWorkspace() {
             {/* Editable Draft Brief */}
             <details
               aria-labelledby="editable-brief-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Edit your brief</summary>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -580,7 +555,7 @@ export function BriefWorkspace() {
             {/* Confirmed Requirements */}
             <details
               aria-labelledby="confirmed-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Confirmed requirements</summary>
               <h2
@@ -611,7 +586,7 @@ export function BriefWorkspace() {
             {/* Unclear Details */}
             <details
               aria-labelledby="unclear-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Unclear details</summary>
               <h2
@@ -643,7 +618,7 @@ export function BriefWorkspace() {
             {/* Missing Decisions */}
             <details
               aria-labelledby="missing-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Missing decisions</summary>
               <h2
@@ -675,7 +650,7 @@ export function BriefWorkspace() {
             {/* Deliverables Checklist */}
             <details
               aria-labelledby="deliverables-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Deliverables checklist</summary>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -739,7 +714,7 @@ export function BriefWorkspace() {
             {/* Prioritised Client Questions */}
             <details
               aria-labelledby="questions-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fax-accordion"
             >
               <summary className="cursor-pointer font-semibold text-slate-900">Client questions</summary>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -829,8 +804,10 @@ export function BriefWorkspace() {
             )}
           </div>
         </div>
-        </div>
+        </article>
       )}
+      </div>
+      {workspace && <pre className="fax-print-copy">{formatCompleteBrief(workspace)}</pre>}
     </div>
   );
 }

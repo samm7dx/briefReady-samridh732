@@ -110,3 +110,133 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @media (max-width: 1050px) { .discovery-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { :root { --workspace-gap: 12px; --panel-padding: 16px; } .choice-grid { grid-template-columns: minmax(0, 1fr); } .journey-progress { flex-wrap: wrap; } .journey-progress > span:last-child { display: none; } .primary-button { padding: 11px 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* The control panel is separate from the editable paper in the tray. */
+:root {
+  --fax-ink: #272b29;
+  --fax-paper: #fffdf6;
+  --fax-edge: #b5ae9d;
+  --fax-accent: #b74929;
+  --fax-mono: "Courier New", ui-monospace, monospace;
+}
+
+body {
+  color: var(--fax-ink);
+  background: #eee8d9;
+  background-image: radial-gradient(#51463120 .7px, transparent .7px);
+  background-size: 9px 9px;
+}
+body::before { content: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #366267; outline-offset: 3px; }
+
+.fax-workspace { max-width: 990px; margin-inline: auto; padding: 0 26px 72px; }
+.fax-masthead { display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #b3a68b; }
+.fax-brand { display: flex; align-items: center; gap: 10px; font-weight: 850; font-size: 20px; letter-spacing: -.045em; }
+.fax-mark { position: relative; display: inline-block; width: 23px; height: 15px; background: #343933; border: 2px solid #262a26; border-radius: 4px; margin-top: 4px; }
+.fax-mark::before { content: ""; position: absolute; background: #fff9e9; border: 1px solid #262a26; width: 13px; height: 11px; left: 3px; top: -8px; }
+.fax-mark::after { content: ""; position: absolute; inset: 5px 3px auto; height: 2px; background: #ed9b64; }
+.fax-text-key { font: 700 12px var(--fax-mono); letter-spacing: .01em; text-decoration: underline; text-underline-offset: 4px; }
+.fax-workspace .app-intro { padding: 26px 0 31px; text-align: center; }
+.fax-workspace .app-title { color: var(--fax-ink); font-family: Georgia, serif; font-size: clamp(34px, 6vw, 66px); letter-spacing: -.055em; line-height: 1.03; outline: none; }
+.fax-workspace .app-intro-description { margin: 10px auto 0; color: #504a3f; font-size: 14px; }
+
+.fax-machine {
+  position: relative;
+  border: 1px solid #a39a84;
+  border-radius: 17px 17px 24px 24px;
+  background: linear-gradient(110deg, #e8e0cb, #d7cfba);
+  padding: 0 13px;
+  box-shadow: inset 0 3px #fff7e3, inset 0 -5px #ab9f87, 0 7px 0 #c1b499, 0 20px 37px #42342133;
+}
+.fax-lid { height: 46px; position: relative; }
+.fax-feed-slot { position: absolute; z-index: 1; height: 9px; width: min(50%, 350px); bottom: 11px; left: 50%; transform: translateX(-50%); border-radius: 10px; background: #30342f; box-shadow: inset 0 2px 3px #121511, 0 1px #faf3dc; }
+.fax-feed-sheet {
+  position: absolute; width: min(43%, 290px); height: 43px; left: 50%; bottom: 15px; transform: translateX(-50%) rotate(-1deg);
+  background: #fff9e7; border: 1px solid #b9ae96; box-shadow: 1px 3px 6px #36371d26; padding: 8px 18px; overflow: hidden;
+}
+.fax-feed-sheet i { display: block; height: 2px; width: 78%; margin-bottom: 5px; background: #c6baa0; }
+.fax-feed-sheet i:nth-child(2) { width: 52%; }
+.fax-vent { position: absolute; right: 13px; bottom: 11px; width: 64px; height: 18px; border-radius: 3px; opacity: .65; background: repeating-linear-gradient(90deg,#7d7565 0 2px,transparent 2px 6px); }
+.fax-console { display: flex; align-items: center; gap: 18px; justify-content: space-between; padding: 10px 14px; background: #303832; border: 1px solid #1f261f; border-radius: 10px 10px 5px 5px; box-shadow: inset 0 2px #ffffff19, 0 2px #fff5db; }
+.fax-readout { display: flex; align-items: center; gap: 10px; color: #fde2aa; font: 700 13px var(--fax-mono); background: #212b24; border: 1px solid #171e19; padding: 9px 12px; border-radius: 4px; box-shadow: inset 0 2px 5px #101712; }
+.fax-lamp { background: #f3b56e; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; box-shadow: 0 0 8px #e7a04991; }
+.fax-machine[data-stage="processing"] .fax-lamp { animation: breathe 1.1s ease-in-out infinite; }
+.fax-machine[data-stage="output"] .fax-lamp { background: #b7d498; box-shadow: 0 0 8px #b7d49891; }
+.fax-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: #c4cbbd; font: 700 11px var(--fax-mono); text-transform: uppercase; }
+.fax-steps li { display: inline-flex; gap: 6px; align-items: center; }
+.fax-steps li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #b1b9aa; }
+.fax-steps li[aria-current="step"] { color: #ffdfa6; }
+.fax-steps li[aria-current="step"]::before { background: #f3b56e; border-color: #f3b56e; }
+.fax-bay { padding: 13px 15px 14px; background: #d2c7ad; border-inline: 1px solid #b9ad90; box-shadow: inset 0 2px 8px #473d2729; }
+.fax-mode-keys { display: flex; gap: 8px; margin-bottom: 10px; }
+.fax-mode-keys button, .fax-workspace .secondary-button, .fax-workspace .voice-button, .fax-workspace .filter-chip {
+  border: 1px solid #a79f8a; color: #373a32; background: #f2eddd; border-radius: 5px; box-shadow: 0 2px #b1a58a; padding: 8px 13px; font-size: 12px; font-weight: 700;
+}
+.fax-mode-keys button { font-family: var(--fax-mono); text-transform: uppercase; }
+.fax-mode-keys button[aria-pressed="true"] { background: #363e35; color: #fffaea; border-color: #242a23; box-shadow: inset 0 1px 3px #161b17, 0 1px #f5ebcf; }
+.fax-mode-keys button:not([aria-pressed="true"]):hover, .fax-workspace .secondary-button:hover, .fax-workspace .filter-chip:hover { background: #fff9eb; }
+.fax-tray { display: grid; place-items: center; min-height: 29px; }
+.fax-tray > div { width: 74%; height: 7px; border-radius: 5px; background: #3c3e33; box-shadow: inset 0 2px #22251f, 0 1px #fff2ce; }
+
+.fax-input-sheet, .fax-bay .discovery-shell {
+  min-width: 0; position: relative; padding: 17px 25px 18px; background: var(--fax-paper); border: 1px solid #b8ac90; border-radius: 3px;
+  box-shadow: 0 3px 6px #322a1724; }
+.fax-bay .discovery-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.fax-bay .discovery-toolbar { border-bottom: 1px dashed #c2b698; margin-bottom: 13px; padding-bottom: 5px; }
+.fax-workspace .eyebrow { color: #555246; font: 700 11px var(--fax-mono); text-transform: uppercase; letter-spacing: .08em; }
+.fax-bay .conversation-card { border: 0; padding: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.fax-workspace .question-title { color: var(--fax-ink); font-family: Georgia, serif; font-size: clamp(23px, 3.2vw, 34px); font-weight: 400; }
+.fax-workspace .question-hint { margin-top: 6px; color: #514f43; line-height: 1.45; }
+.fax-bay .choice-grid { margin-top: 14px; gap: 8px; }
+.fax-bay .choice-card { padding: 11px 12px; min-height: 43px; background: #f8f4e8; border: 1px solid #c8bfa8; border-radius: 5px; }
+.fax-bay .choice-card:hover { border-color: #716950; transform: none; }
+.fax-bay .choice-card[aria-pressed="true"] { border-color: #456454; background: #e5ede0; color: #234735; box-shadow: inset 3px 0 #456454; }
+.fax-workspace .discovery-answer { background: #f8f5eb; border: 1px solid #c8bfa8; border-radius: 5px; padding: 10px 12px; line-height: 1.5; }
+.fax-workspace .discovery-answer::placeholder { color: #716c5f; }
+.fax-bay .voice-input { margin-top: 9px; }
+.fax-bay .voice-fallback { background: #eee9db; }
+.fax-workspace .primary-button { background: #b74929; border: 1px solid #85351f; border-radius: 5px; box-shadow: 0 2px #84311b; font-weight: 750; padding: 9px 15px; }
+.fax-workspace .primary-button:hover { background: #9b3e24; }
+.fax-workspace .quiet-button { color: #49483e; padding-inline: 7px; }
+.fax-workspace .quiet-button:not(:disabled):hover { text-decoration: underline; }
+.fax-workspace .conversation-navigation { margin-top: 13px; border-top: 1px dashed #c2b698; padding-top: 10px; }
+.fax-notebook { border-top: 1px dashed #c2b698; margin-top: 15px; padding-top: 9px; }
+.fax-notebook > summary, .fax-source > summary, .fax-accordion > summary { font: 700 13px var(--fax-mono); }
+.fax-notebook > summary span { margin-left: 8px; color: #665f4f; font-weight: 400; }
+.fax-notebook > .notebook-workspace { margin-top: 13px; }
+.fax-notebook > .journey-preview { margin-top: 12px; }
+.fax-error { margin-top: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px solid #c27762; background: #fff2e9; color: #782e1c; font-size: 13px; }
+
+.fax-output { position: relative; width: 95%; margin: 12px auto 0; padding: 23px 25px 29px; background: var(--fax-paper); border: 1px solid #c5bba3; border-top: 1px dashed #968a6e; animation: fax-output .3s ease-out both; box-shadow: 0 9px 22px #4a3b2130; }
+.fax-output::before { content: ""; pointer-events: none; position: absolute; inset: 8px auto 8px 6px; width: 5px; background: radial-gradient(circle,#d0c5ab 1.3px,transparent 1.7px) center top / 5px 13px repeat-y; }
+.fax-output-grid { display: grid; gap: 13px; }
+.fax-output-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #b5a98a; }
+.fax-accordion, .fax-source { min-width: 0; background: #fffdf7; border: 1px solid #c9bfa7; border-radius: 5px; padding: 11px 13px; }
+.fax-accordion[open] > summary, .fax-source[open] > summary { margin-bottom: 12px; }
+.fax-output .requirement-status-description { display: none; }
+.fax-output .requirement-status-tile { border-radius: 5px; }
+.fax-output .requirement-status-top strong { font-family: var(--fax-mono); }
+.fax-print-copy { display: none; }
+@keyframes fax-output { from { opacity: 0; transform: translateY(-9px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 550px) {
+  .fax-workspace { padding: 0 12px 44px; }
+  .fax-masthead { min-height: 52px; }
+  .fax-workspace .app-intro { padding-block: 21px 26px; }
+  .fax-machine { padding-inline: 7px; }
+  .fax-console { gap: 8px; padding: 8px; }
+  .fax-readout { padding-inline: 7px; gap: 5px; font-size: 11px; }
+  .fax-steps { gap: 5px; font-size: 9px; }
+  .fax-steps li { gap: 3px; }
+  .fax-steps li::before { width: 4px; height: 4px; }
+  .fax-bay { padding-inline: 7px; }
+  .fax-input-sheet, .fax-bay .discovery-shell { padding-inline: 13px; }
+  .fax-output { padding-inline: 15px; width: 96%; }
+}
+@media print {
+  body { background: white; color: black; }
+  .fax-workspace { padding: 0; margin: 0; max-width: none; }
+  .fax-screen { display: none !important; }
+  .fax-print-copy { display: block; margin: 0; color: black; white-space: pre-wrap; overflow-wrap: anywhere; font: 11pt/1.55 var(--fax-mono); }
+}

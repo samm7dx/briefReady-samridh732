@@ -155,12 +155,11 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const latestReview = analysis?.original_request === source;
   const suggestedFilters = question.id === "filters" ? ["Size", "Price", "Brand", "Colour", "Condition"] : [];
   return <section className="discovery-shell" aria-label="Guided project discovery">
-    <div className="discovery-toolbar"><span className="eyebrow">THE DISCOVERY ROOM</span><button type="button" disabled={busy} onClick={() => setReview(!review)} className="quiet-button">{review ? "Continue questions" : `Review answers (${entries.length})`}</button></div>
+    <div className="discovery-toolbar"><span className="eyebrow">{review ? "Review intake" : `Question ${index + 1} of ${questions.length}`}</span><button type="button" disabled={busy} onClick={() => setReview(!review)} className="quiet-button">{review ? "Continue questions" : `Review answers (${entries.length})`}</button></div>
     <div className="discovery-layout">
       <div className="conversation-column">
         <div className="conversation-card">
-          <div className="flex items-center gap-3"><div className={`guide-orb ${checking ? "thinking" : ""}`} aria-hidden="true"/><div><p className="text-xs font-semibold tracking-wide text-teal-900">BriefReady guide</p><p className="mt-1 text-xs text-slate-500">{review ? "Let’s make sure we understood you." : "One decision at a time. In your own words."}</p></div></div>
-          {review ? <div className="mt-8">
+          {review ? <div>
             <h2 ref={heading} tabIndex={-1} className="question-title">Review your project plan</h2>
             <p className="question-hint">Review your decisions, revisit open questions, then create the developer brief. Undecided details stay marked for clarification.</p>
             {nextDecisions.length > 0 && <section className="mt-4 rounded-xl border border-teal-100 bg-teal-50/60 p-3" aria-label="Next workflow decisions">
@@ -182,7 +181,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
             {analysis && <p className="mt-3 text-xs text-teal-800">{latestReview ? "Review is up to date. Any remaining gaps stay visible in the brief." : "Answers have changed since the last review. Check again or include them in the final analysis."}</p>}
             <label className="confirmation"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />These answers reflect what I have decided. Uncertain answers still need clarification.</label>
             <button type="button" disabled={busy || !confirmed || !answers.idea?.[0]?.trim() && !answers.project?.length} className="primary-button" onClick={() => { if (onGenerate) onGenerate(source, submission.guided_answers); else onAdd(source); setConfirmed(false); }}>{onGenerate ? "Create my developer brief" : "Add confirmed answers to request"}<span aria-hidden="true"> ↗</span></button>
-          </div> : <fieldset disabled={busy} className="mt-8 min-w-0" key={question.id}>
+          </div> : <fieldset disabled={busy} className="min-w-0" key={question.id}>
             <legend className="sr-only">{question.title}</legend>
             <h2 ref={heading} tabIndex={-1} className="question-title">{question.title}</h2>
             <p className="question-hint">{question.hint}</p>
@@ -204,12 +203,12 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
           </fieldset>}
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
         </div>
-        <div className="journey-progress"><span>{review ? "YOUR DECISIONS" : `QUESTION ${index + 1} / ${questions.length}`}</span><div><span style={{ width: `${Math.min(100, ((index + 1) / questions.length) * 100)}%` }}/></div><span>{review ? "Ready for review" : "Your path adapts as you answer"}</span></div>
       </div>
-      <aside className="discovery-sidebar" aria-label="Project notebook and visual preview">
+      <details className="fax-notebook">
+        <summary>Project notebook <span>{entries.length} recorded</span></summary>
         <div className="notebook-workspace">
           <section className="project-notebook" aria-labelledby="project-notebook-heading">
-            <h3 id="project-notebook-heading" className="notebook-panel-title">Project notebook</h3>
+            <h3 id="project-notebook-heading" className="sr-only">Answer status</h3>
             <div className="requirement-status-grid notebook-tabs" role="group" aria-label="Note categories">
               {statuses.map(status => <button key={status} type="button" className="requirement-status-tile" data-status={status} aria-label={`${requirementStatuses[status].label} (${notebookGroups[status].length})`} aria-controls="notebook-question-panel" aria-pressed={notesTab === status} onClick={() => setNotesTab(status)}><StatusTile status={status} count={notebookGroups[status].length} /></button>)}
             </div>
@@ -229,7 +228,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
           </section>
         </div>
         <JourneyPreview answers={answers} />
-      </aside>
+      </details>
     </div>
   </section>;
 }

@@ -17,14 +17,23 @@ export function BeforeYouQuote({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="before-you-quote" className="text-lg font-semibold tracking-tight text-slate-950">Before you quote</h2>
         {workspace.questions.length > 0 && (
-          <a href="#questions-heading" className="text-sm font-medium text-indigo-800 underline underline-offset-4">Review all questions</a>
+          <a
+            href="#questions-heading"
+            onClick={() => {
+              const panel = document.getElementById("questions-heading")?.closest("details");
+              if (panel) panel.open = true;
+            }}
+            className="text-sm font-medium text-indigo-800 underline underline-offset-4"
+          >
+            Review all questions ({workspace.questions.length})
+          </a>
         )}
       </div>
       {blockers.length === 0 ? (
         <p className="mt-2 text-sm text-slate-700">No estimate or kickoff blockers were flagged. Review the brief and any remaining questions before sharing.</p>
       ) : (
         <ol className="mt-3 space-y-3">
-          {blockers.map((question) => {
+          {blockers.slice(0, 1).map((question) => {
             const linked = workspace.findings.filter((finding) => question.linked_finding_ids.includes(finding.id));
             const conflictGroups = new Set(linked.flatMap((finding) => finding.conflict_group_id ? [finding.conflict_group_id] : []));
             const related = workspace.findings.filter((finding) =>
