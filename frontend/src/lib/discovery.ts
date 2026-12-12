@@ -58,18 +58,96 @@ export function reservationTest(answers: Answers): string | undefined {
   return `${starts}, ${during}. After ${duration} without purchase, the item becomes available again.`;
 }
 
-const projectGoals = {
+type CategoryDecision = Question & {
+  forFeatures: string[];
+  when?: { id: string; answer: string };
+};
+type WebsiteCategory = {
+  goals: string[];
+  features: string[];
+  pages: string[];
+  checks: string[];
+  decisions: CategoryDecision[];
+};
+
+const websiteCategories = {
+  "Events and ticketing": {
+    goals: ["Share event information", "Let attendees register", "Sell event tickets"],
+    features: ["Event pages", "Event registration", "Event tickets"],
+    pages: ["Event schedule and venue", "Registration or ticket page", "Attendee confirmation"],
+    checks: ["Find an event and its location", "Receive a registration confirmation", "Handle a sold-out event"],
+    decisions: [
+      { forFeatures: ["Event pages"], id: "eventFormat", title: "Where will people attend the event?", hint: "Add the venue, meeting link provider, or time zone if known.", options: ["At a venue", "Online", "Both"] },
+      { forFeatures: ["Event registration", "Event tickets"], id: "eventCapacity", title: "What happens when the event fills up?", hint: "Add capacity per event or ticket type if you know it.", options: ["Close registration", "Open a waitlist", "No attendance limit"] },
+      { forFeatures: ["Event registration", "Event tickets"], id: "eventWaitlist", title: "How should waitlisted attendees get an open spot?", hint: "If attendees get a timed offer, add how long they have to accept.", options: ["Offer spots in join order", "Staff chooses who to invite"], when: { id: "eventCapacity", answer: "Open a waitlist" } },
+      { forFeatures: ["Event tickets"], id: "eventTicketTypes", title: "What tickets can attendees get?", hint: "Add prices, sales deadlines or refund rules if decided.", options: ["One free ticket type", "One paid ticket type", "Multiple ticket types"] },
+    ],
+  },
+  "Education and courses": {
+    goals: ["Share learning materials", "Let learners enrol", "Track learner progress"],
+    features: ["Course catalogue", "Course enrolment", "Course progress"],
+    pages: ["Course listings and lesson pages", "Enrolment page", "Learner progress page"],
+    checks: ["Find and open a lesson", "Enrol with the correct access", "Meet the course completion rule"],
+    decisions: [
+      { forFeatures: ["Course enrolment"], id: "courseAccess", title: "How should learners get access?", hint: "Name any groups, invitations or payments that control access.", options: ["Anyone can enrol", "Invite or approval required", "Enrol after payment"] },
+      { forFeatures: ["Course progress"], id: "courseCompletion", title: "What should count as completing a lesson or course?", hint: "Add a pass score or specify which activities are required.", options: ["Finish required lessons", "Pass an assessment", "Instructor marks completion"] },
+    ],
+  },
+  "Blog, news or publication": {
+    goals: ["Publish articles", "Help readers find articles", "Build an email readership"],
+    features: ["Publish articles", "Article search and categories", "Newsletter sign-up"],
+    pages: ["Article index and article pages", "Topic or category pages", "Newsletter sign-up"],
+    checks: ["Publish a draft with the right approval", "Find an article by topic", "Subscribe to the newsletter"],
+    decisions: [
+      { forFeatures: ["Publish articles"], id: "articleApproval", title: "Who can publish an article?", hint: "Add any review or scheduling rules for drafts.", options: ["Authors publish directly", "An editor approves drafts", "Only the site owner publishes"] },
+      { forFeatures: ["Article search and categories"], id: "articleTopics", title: "How should readers find articles?", hint: "Name important topics, tags or sections.", options: ["Categories", "Tags", "Keyword search"], multiple: true },
+      { forFeatures: ["Newsletter sign-up"], id: "newsletterDelivery", title: "Where should newsletter sign-ups go?", hint: "Name the mailing tool or person who manages the list.", options: ["Existing mailing tool", "A new mailing list", "Notify the team"] },
+    ],
+  },
+  "Directory or listings": {
+    goals: ["Help visitors find listings", "Let people submit listings", "Connect visitors with listing owners"],
+    features: ["Listing search", "Listing submissions", "Contact listing owners"],
+    pages: ["Search results and listing pages", "Submit a listing", "Listing owner contact"],
+    checks: ["Find a listing with the right filters", "Publish an approved listing", "Contact a listing owner"],
+    decisions: [
+      { forFeatures: ["Listing search"], id: "directoryFilters", title: "How should visitors narrow the listings?", hint: "Name the key fields a visitor uses to compare listings.", options: ["Location or service area", "Category", "Hours or availability"], multiple: true },
+      { forFeatures: ["Listing submissions"], id: "directoryReview", title: "How should a submitted listing go live?", hint: "Say who checks submissions and how owners can update them.", options: ["Staff reviews submissions", "Verified owners publish", "Publish submissions immediately"] },
+    ],
+  },
+  "Nonprofit or fundraising": {
+    goals: ["Explain our cause", "Collect donations", "Recruit volunteers"],
+    features: ["Campaign pages", "Accept donations", "Volunteer sign-up"],
+    pages: ["Cause and campaign pages", "Donation page", "Volunteer sign-up"],
+    checks: ["Find a campaign and its goal", "Complete a test donation and see confirmation", "Send a volunteer application"],
+    decisions: [
+      { forFeatures: ["Accept donations"], id: "donationFrequency", title: "How often can supporters donate?", hint: "Add any suggested amounts or campaign restrictions.", options: ["One-time only", "Recurring only", "One-time and recurring"] },
+      { forFeatures: ["Accept donations"], id: "donationReceipt", title: "How should donors receive confirmation?", hint: "State who issues a receipt if one is required.", options: ["Email a receipt", "Show confirmation on the site", "Send an email and show confirmation"] },
+      { forFeatures: ["Volunteer sign-up"], id: "volunteerReview", title: "What happens after someone signs up to volunteer?", hint: "Name the person who responds or explain how volunteers pick a shift.", options: ["A coordinator reviews it", "Send next steps automatically", "Let volunteers choose a shift"] },
+    ],
+  },
+} satisfies Record<string, WebsiteCategory>;
+
+function websiteCategory(name?: string): WebsiteCategory | undefined {
+  return Object.hasOwn(websiteCategories, name ?? "")
+    ? websiteCategories[name as keyof typeof websiteCategories]
+    : undefined;
+}
+
+const projectGoals: Record<string, readonly string[]> = {
   "Business website": ["Explain what we offer", "Get more enquiries", "Let customers book a service"],
   "Online store": ["Help shoppers find the right product", "Let customers order online", "Offer pickup or delivery"],
   "Portfolio": ["Show examples of my work", "Help people contact me", "Share my experience and services"],
   "Internal tools and operations": ["Replace a manual process", "Track work in one place", "Manage requests and approvals"],
   "Community or member platform": ["Help people join", "Share information with members", "Let members book activities"],
+  ...Object.fromEntries(Object.entries(websiteCategories).map(([label, category]) => [label, category.goals])),
   "Custom application": ["Make a difficult task easier", "Connect people who need to work together", "Help people track something over time"],
 } satisfies Record<string, readonly string[]>;
 
 export function featureOptions(answers: Record<string, string[]>): string[] {
   const idea = [...(answers.idea ?? []), ...(answers.offer ?? []), ...(answers.catalogue ?? [])].join(" ").toLowerCase();
   const project = answers.project?.[0];
+  const profile = websiteCategory(project);
+  if (profile) return [...profile.features, "Something else"];
   const retail = /\b(thrift\w*|jacket\w*|clothes|clothing|shoppers|shop|sell|ecommerce|e-commerce|online store|order online|pickup or delivery)\b/.test(idea);
   const library = /\b(library|libraries|reading room)\b|लाइब्रेरी|पुस्तकालय/.test(idea);
   if (retail || /जैकेट|कपड़े|दुकान|बेचना/.test(idea) || (!library && project === "Online store")) {
@@ -101,7 +179,8 @@ const customQuestions: Question[] = [
 
 export function questionsFor(answers: Record<string,string[]>): Question[] {
   const selected = answers.features ?? [];
-  const category = answers.project?.[0] as keyof typeof projectGoals | undefined;
+  const category = answers.project?.[0];
+  const profile = websiteCategory(category);
   const idea = answers.idea?.[0]?.trim() ?? "";
   const needsOffer = ["Business website", "Online store"].includes(category ?? "") &&
     !!idea && idea.split("\n").every(line => category && projectGoals[category].some(goal => goal === line.trim()));
@@ -127,6 +206,16 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
     /\b(pay\w*|deposit)\b/i.test(intent) && "Payments",
     /\b(customi[sz]\w*|personali[sz]\w*)\b/i.test(intent) && "Product customisation",
     /\b(enquir\w*|inquir\w*)\b/i.test(intent) && "Contact enquiries",
+    /\b(register\w*|registration)\b/i.test(intent) && "Event registration",
+    /\btickets?\b/i.test(intent) && "Event tickets",
+    /\benrol\w*\b/i.test(intent) && "Course enrolment",
+    /\bprogress\b/i.test(intent) && "Course progress",
+    /\bpublish\w*\b/i.test(intent) && "Publish articles",
+    /\b(newsletter|email readership)\b/i.test(intent) && "Newsletter sign-up",
+    /\b(find|search)\b/i.test(intent) && "Listing search",
+    /\bsubmit\w*\b/i.test(intent) && "Listing submissions",
+    /\bdonat\w*\b/i.test(intent) && "Accept donations",
+    /\bvolunteer\w*\b/i.test(intent) && "Volunteer sign-up",
   ].filter((choice): choice is string => typeof choice === "string" && featureChoices.includes(choice));
   questions.push({
     id: "features", title: "What should people be able to do?",
@@ -134,6 +223,11 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
     hint: "Choose what fits your idea. You can add anything we missed.",
   });
   const add = (id:string,title:string,hint:string,options?:string[],multiple = false) => questions.push({id,title,hint,options,multiple});
+  for (const { forFeatures, when, ...question } of profile?.decisions ?? []) {
+    if (forFeatures.some(feature => selected.includes(feature)) && (!when || answers[when.id]?.[0] === when.answer)) {
+      questions.push(question);
+    }
+  }
   if (selected.includes("Submit requests")) add("requests", "What should someone include in a request?", "Think about what the next person needs in order to act on it.");
   if (selected.includes("Review and approve")) questions.push(...workflowQuestions(approvalSteps, "custom-approval", answers));
   if (selected.includes("Track progress")) add("trackingStatus", "What progress updates should people see?", "For example, submitted, in progress, waiting on someone, or complete.");
@@ -226,14 +320,14 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   }
   add("users", "Who is this for?", "Choose your main audience. Add a specific group, such as Gen Z shoppers, if it helps.", ["New customers", "Existing customers or members", "My own team", "Partners"], true);
   add("pages", "What should be in the first release?", "Choose a starting point and add any pages or features you want at launch.",
-    productContext ? ["Product listings and item details", "Ordering or reservations", "Product customisation"] :
-    ["Home and services", "Enquiry or contact page", "Booking page", "Portfolio or catalogue"], true);
+    profile?.pages ?? (productContext ? ["Product listings and item details", "Ordering or reservations", "Product customisation"] :
+    ["Home and services", "Enquiry or contact page", "Booking page", "Portfolio or catalogue"]), true);
   add("content", "Who will supply the content?", "Think about text, photos and branding. Add who will approve it, if known.", ["I will supply all content", "Developer helps prepare content", "We will split the work"]);
   add("deadline", "When do you need it?", "Choose a target or add a date with the year.", ["Within a month", "In the next few months", "No fixed date"]);
   add("budget", "What budget should we plan around?", "Add an amount or range with its currency if you have one.", ["I have a fixed budget", "I have a rough range", "I need an estimate first"]);
   add("success", "What should work before you approve it?", "Choose a check, or describe what someone should be able to finish.",
-    productContext ? ["Find an item and see its details", "Complete a test purchase or reservation", "Update stock as staff"] :
-    ["Find the information they need", "Send a test enquiry", "Complete an end-to-end booking", "Approve against the agreed scope"], true);
+    profile?.checks ?? (productContext ? ["Find an item and see its details", "Complete a test purchase or reservation", "Update stock as staff"] :
+    ["Find the information they need", "Send a test enquiry", "Complete an end-to-end booking", "Approve against the agreed scope"]), true);
   return questions;
 }
 

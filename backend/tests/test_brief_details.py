@@ -33,6 +33,11 @@ def generate(client, source, guided=None):
     ("Build an app with role-based access.", "q-detail-access-roles", ()),
     ("Build a learning site with courses and progress tracking.", "q-detail-course-completion", ()),
     ("Build a website with multilingual navigation.", "q-detail-languages", ()),
+    ("Build a website to sell event tickets.", "q-detail-event-capacity", ()),
+    ("Build a site with course enrolment.", "q-detail-course-access", ()),
+    ("We want a website to publish articles.", "q-detail-article-approval", ()),
+    ("Visitors should be able to submit a listing.", "q-detail-directory-review", ()),
+    ("Build a site to accept donations.", "q-detail-donation-frequency", ()),
     ("Build a website. Budget is 8000.", "q-budget", ()),
     ("Build a store. Online payments only; cash payments only. Customers add to cart.", "q-workflow-payment", ()),
 ])
@@ -86,3 +91,32 @@ def test_optional_scope_and_rejected_budget_are_not_confirmed(client):
     assert not any(item["field_id"] == "detail-languages" for item in result["findings"])
     assert not any(item["field_id"] == "budget" and item["category"] == "confirmed" for item in result["findings"])
     assert not any(item["category"] == "confirmed" and "multilingual" in item["description"].lower() for item in result["findings"])
+
+
+def test_event_capacity_is_open_until_client_answers_and_is_not_asked_again(client):
+    guided = [
+        {"question_id": "project", "question": "What are you planning?", "answer": "Events and ticketing"},
+        {"question_id": "idea", "question": "What should this project help people do?", "answer": "Sell event tickets"},
+        {"question_id": "features", "question": "What should people be able to do?", "answer": "Event tickets"},
+        {"question_id": "eventCapacity", "question": "What happens when the event fills up?", "answer": "To be confirmed"},
+    ]
+
+    def submit():
+        source = "\n\n".join(["Client discovery answers", *(f"{row['question']}\n{row['answer']}" for row in guided)])
+        return generate(client, source, guided)
+
+    pending = submit()
+    assert any(question["id"] == "q-detail-event-capacity" for question in pending["client_questions"])
+    guided[-1]["answer"] = "Open a waitlist\nClient detail: Capacity is 120 per show."
+    recorded = submit()
+    fields = {field["id"]: field for field in recorded["editable_brief"]["fields"]}
+    assert fields["bf-detail-event-capacity"]["status"] == "confirmed"
+    assert fields["bf-detail-event-capacity"]["value"] == guided[-1]["answer"]
+    assert fields["bf-detail-project-goal"]["value"] == "Sell event tickets"
+    assert not any(question["id"] == "q-detail-event-capacity" for question in recorded["client_questions"])
+    assert any(question["id"] == "q-detail-event-waitlist" for question in recorded["client_questions"])
+
+    guided[1]["answer"] = "Sell event tickets and open a waitlist."
+    guided[-1]["answer"] = "Close registration"
+    closed = submit()
+    assert not any(question["id"] == "q-detail-event-waitlist" for question in closed["client_questions"])

@@ -5,6 +5,8 @@ import { BriefReadyClientError, generateBrief } from "@/lib/api";
 import {
   copyTextToClipboard,
   formatBriefSection,
+  clientBriefDecisions,
+  formatClientBrief,
   formatCompleteBrief,
   formatDeliverablesSection,
   formatQuestionsSection,
@@ -65,6 +67,7 @@ export function BriefWorkspace() {
   const [requestText, setRequestText] = useState("");
   const [showDiscovery, setShowDiscovery] = useState(true);
   const [intakeMode, setIntakeMode] = useState<IntakeMode>("guided");
+  const [briefView, setBriefView] = useState<"client" | "developer">("client");
   const [refinement, setRefinement] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorState, setErrorState] = useState<{
@@ -303,6 +306,12 @@ export function BriefWorkspace() {
   const missingFindings =
     workspace?.findings.filter((f) => f.category === "missing") ?? [];
 
+  const decisions = workspace ? clientBriefDecisions(workspace) : [];
+  const currentBrief = workspace
+    ? (briefView === "client" ? formatClientBrief(workspace) : formatCompleteBrief(workspace))
+    : "";
+  const briefName = briefView === "client" ? "Client Brief" : "Developer Brief";
+
   return (
     <div className="fax-workspace">
       <div className="fax-screen">
@@ -406,6 +415,10 @@ export function BriefWorkspace() {
 
       {workspace && (
         <article hidden={showDiscovery} className="fax-output" aria-label="Printed project brief">
+          <div className="fax-mode-keys fax-output-modes" role="group" aria-label="Brief version">
+            <button type="button" aria-pressed={briefView === "client"} onClick={() => { setBriefView("client"); setCopyStatus(null); }}>Client Brief</button>
+            <button type="button" aria-pressed={briefView === "developer"} onClick={() => { setBriefView("developer"); setCopyStatus(null); }}>Developer Brief</button>
+          </div>
           <div className="fax-output-actions">
             <div>
               <p className="text-sm font-semibold text-amber-950">
@@ -429,14 +442,11 @@ export function BriefWorkspace() {
               <button
                 type="button"
                 onClick={() =>
-                  void handleCopy(
-                    "complete brief",
-                    formatCompleteBrief(workspace)
-                  )
+                  void handleCopy(briefName, currentBrief)
                 }
                 className="primary-button"
               >
-                Copy Complete Brief
+                Copy {briefName}
               </button>
               <button type="button" className="secondary-button" onClick={() => window.print()}>Print brief</button>
             </div>
@@ -450,7 +460,33 @@ export function BriefWorkspace() {
           <textarea id="brief-refinement" value={refinement} onChange={e => setRefinement(e.target.value)} maxLength={2000} rows={3} className="discovery-answer" placeholder="For example: delivery is within Delhi only; the client will supply product photos." />
           <button type="button" disabled={isLoading || !refinement.trim()} className="primary-button" onClick={() => { const updated = `${workspace.originalRequest}\n\nClient clarification:\n${refinement.trim()}`; setRequestText(updated); void submitAnalysis(updated); }}>Update my brief</button>
         </details>
-        <div className="fax-output-grid">
+        <section className="fax-client-brief space-y-4" hidden={briefView !== "client"} aria-label="Client Brief">
+          <div className="fax-accordion">
+            <h2 className="mb-3 text-lg font-semibold">Project decisions</h2>
+            {decisions.length ? (
+              <dl className="space-y-3">
+                {decisions.map(field => (
+                  <div key={field.id}>
+                    <dt className="text-sm font-semibold">
+                      {field.label}
+                      {field.status === "user_edited" && <span className="ml-2 font-normal">· Please review</span>}
+                    </dt>
+                    <dd className="text-sm text-slate-700">{field.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : <p className="text-sm">No project decisions have been recorded yet.</p>}
+          </div>
+          <div className="fax-accordion">
+            <h2 className="mb-3 text-lg font-semibold">Still to decide</h2>
+            {workspace.questions.length ? (
+              <ol className="list-decimal space-y-2 pl-5 text-sm">
+                {workspace.questions.map(question => <li key={question.id}>{question.text}</li>)}
+              </ol>
+            ) : <p className="text-sm">No follow-up questions were flagged.</p>}
+          </div>
+        </section>
+        <div className="fax-output-grid" hidden={briefView !== "developer"}>
           <details ref={sourcePanelRef} className="fax-source">
             <summary>Original request</summary>
             <OriginalRequestPane
@@ -807,7 +843,7 @@ export function BriefWorkspace() {
         </article>
       )}
       </div>
-      {workspace && <pre className="fax-print-copy">{formatCompleteBrief(workspace)}</pre>}
+      {workspace && !showDiscovery && <pre className="fax-print-copy">{currentBrief}</pre>}
     </div>
   );
 }

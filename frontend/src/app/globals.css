@@ -203,7 +203,22 @@ body::before { content: none; }
 .fax-workspace .conversation-navigation { margin-top: 13px; border-top: 1px dashed #c2b698; padding-top: 10px; }
 .fax-notebook { border-top: 1px dashed #c2b698; margin-top: 15px; padding-top: 9px; }
 .fax-notebook > summary, .fax-source > summary, .fax-accordion > summary { font: 700 13px var(--fax-mono); }
-.fax-notebook > summary span { margin-left: 8px; color: #665f4f; font-weight: 400; }
+.fax-notebook > summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px;
+  min-height: 44px; padding: 8px 11px; border: 1px solid #a79f8a;
+  border-radius: 5px; background: #f2eddd; box-shadow: 0 2px #b1a58a;
+  color: #373a32; cursor: pointer; list-style: none;
+}
+.fax-notebook > summary::-webkit-details-marker { display: none; }
+.fax-notebook > summary:hover { background: #fff9eb; }
+.fax-notebook > summary:focus-visible { outline: 2px solid #456454; outline-offset: 3px; }
+.fax-notebook > summary > span { color: #665f4f; font-weight: 400; }
+.fax-notebook > summary > .fax-notebook-action { margin-left: auto; color: #244e39; font-weight: 700; }
+.fax-notebook-action::after { content: " ▾"; }
+.fax-notebook[open] .fax-notebook-action::after { content: " ▴"; }
+.fax-notebook:not([open]) .fax-notebook-close, .fax-notebook[open] .fax-notebook-open { display: none; }
+.fax-output-modes { flex-wrap: wrap; }
+.fax-client-brief dd { overflow-wrap: anywhere; white-space: pre-line; }
 .fax-notebook > .notebook-workspace { margin-top: 13px; }
 .fax-notebook > .journey-preview { margin-top: 12px; }
 .fax-error { margin-top: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px solid #c27762; background: #fff2e9; color: #782e1c; font-size: 13px; }

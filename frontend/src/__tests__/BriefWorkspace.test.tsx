@@ -149,6 +149,9 @@ describe("BriefWorkspace", () => {
     const output = within(await screen.findByRole("article", { name: "Printed project brief" }));
     expect(screen.getByRole("status")).toHaveTextContent("Draft ready");
     expect(screen.queryByRole("button", { name: "Guided intake" })).not.toBeInTheDocument();
+    expect(output.getByRole("region", { name: "Client Brief" })).toBeVisible();
+    expect(output.queryByRole("link", { name: /Review all questions/ })).not.toBeInTheDocument();
+    fireEvent.click(output.getByRole("button", { name: "Developer Brief" }));
     fireEvent.click(output.getByRole("link", { name: /Review all questions/ }));
     expect(output.getByRole("heading", { name: /Client Questions/ })).toBeVisible();
     fireEvent.click(output.getByRole("button", { name: "Print brief" }));
@@ -196,6 +199,7 @@ describe("BriefWorkspace", () => {
     expect(request.workflow_resolutions).toEqual([{
       conflict_id: "cg-workflow-hold", quote: evidence[1].quote, start: evidence[1].start, end: evidence[1].end,
     }]);
+    fireEvent.click(screen.getByRole("button", { name: "Developer Brief" }));
     fireEvent.click(screen.getByText("Edit your brief"));
     expect(screen.getByLabelText("Reservation timing")).toHaveValue("only reserve after payment");
     expect(screen.queryByRole("region", { name: "Compare revisions" })).toBeNull();
@@ -267,7 +271,8 @@ describe("BriefWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Paste request" }));
     fireEvent.change(screen.getByLabelText("Client Project Request"), { target: { value: original } });
     fireEvent.click(screen.getByRole("button", { name: "Generate Brief" }));
-    const review = within(await screen.findByRole("region", { name: "Before you quote" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Developer Brief" }));
+    const review = within(screen.getByRole("region", { name: "Before you quote" }));
     expect(review.getByRole("button", { name: /View source for .*15 Dec/ })).toBeVisible();
     const secondQuote = review.getByRole("button", { name: /View source for .*20 Dec/ });
     secondQuote.focus();
@@ -320,6 +325,7 @@ describe("BriefWorkspace", () => {
       await screen.findByText("Draft — review before sharing")
     ).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Developer Brief" }));
     document.querySelectorAll("details").forEach(detail => { detail.open = true; });
     // Evidence highlight works with non-BMP emoji prefix
     fireEvent.click(screen.getByRole("button", { name: /Quote: “website”/ }));
@@ -359,7 +365,7 @@ describe("BriefWorkspace", () => {
 
     // Copy complete brief reflects edits and checklist
     fireEvent.click(
-      screen.getByRole("button", { name: "Copy Complete Brief" })
+      screen.getByRole("button", { name: "Copy Developer Brief" })
     );
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copied = writeText.mock.calls[0][0] as string;
@@ -367,6 +373,14 @@ describe("BriefWorkspace", () => {
     expect(copied).toContain("[x] Build the requested website");
     expect(copied).toContain("Which exact 5 pages are needed?");
     expect(copied).toContain("🚀 Build a modern website quickly.");
+    fireEvent.click(screen.getByRole("button", { name: "Client Brief" }));
+    expect(screen.getByRole("region", { name: "Client Brief" })).toHaveTextContent("5-page Marketing Site");
+    fireEvent.click(screen.getByRole("button", { name: "Copy Client Brief" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    const clientCopy = writeText.mock.calls[1][0] as string;
+    expect(clientCopy).toContain("5-page Marketing Site (please review)");
+    expect(clientCopy).toContain("Which exact 5 pages are needed?");
+    expect(clientCopy).not.toContain("ORIGINAL REQUEST");
   });
 
   it("preserves input on API error and supports retry", async () => {

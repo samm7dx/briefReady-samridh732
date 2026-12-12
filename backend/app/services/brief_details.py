@@ -17,9 +17,18 @@ class Detail:
     answer: str = ""
     guided_id: str = ""
     priority: Literal["P1", "P2"] = "P1"
+    features: tuple[str, ...] = ()
 
 
 DETAILS = {
+    "detail-project-goal": Detail(
+        "Project goal", "What should this project help people do?",
+        "Sets the outcome the project should support.", guided_id="idea",
+    ),
+    "detail-audience": Detail(
+        "Target audience", "Who is this for?",
+        "Identifies who needs to use the first release.", guided_id="users",
+    ),
     "detail-catalogue-filters": Detail(
         "Catalogue filters", "Which filters should shoppers use to find a product?",
         "Determines catalogue fields and search behavior.",
@@ -53,6 +62,92 @@ DETAILS = {
         "Defines the progress calculation and acceptance test.",
         r"\b(?:courses? and progress tracking|track (?:course|lesson) progress|track learner progress)\b",
         r"\b(?:complet(?:ion|ed|e) (?:requires|means|after|when)|mark (?:a |each )?(?:lesson|course) complete when) [^.;!?\r\n]{2,110}",
+        "courseCompletion", features=("Course progress",),
+    ),
+    "detail-course-access": Detail(
+        "Course enrolment and access", "How should learners get access?",
+        "Defines who can open course materials and when access starts.",
+        r"\b(?:course enrol(?:l)?ment|enrol(?:l)? in courses?)\b",
+        r"\b(?:anyone can enrol(?:l)?|invite or approval required|enrol(?:l)? after payment)\b",
+        "courseAccess", features=("Course enrolment",),
+    ),
+    "detail-event-capacity": Detail(
+        "Event capacity and waitlist", "What happens when the event fills up?",
+        "Defines what registration does when capacity is reached.",
+        r"\b(?:event tickets?|event registration|register for (?:the |an )?event)\b",
+        r"\b(?:close registration when full|open a waitlist|no attendance limit)\b",
+        "eventCapacity", features=("Event registration", "Event tickets"),
+    ),
+    "detail-event-ticket-types": Detail(
+        "Event ticket types", "What tickets can attendees get?",
+        "Defines ticket tiers, pricing and event inventory.",
+        r"\b(?:sell event tickets|event ticket sales)\b",
+        r"\b(?:one free ticket type|one paid ticket type|multiple ticket types)\b",
+        "eventTicketTypes", features=("Event tickets",),
+    ),
+    "detail-event-waitlist": Detail(
+        "Waitlist spot allocation", "How should waitlisted attendees get an open spot?",
+        "Defines how available spots are assigned when attendees cancel.",
+        r"\b(?:open a waitlist|join (?:a |the )?waitlist|offer spots from (?:a |the )?waitlist)\b",
+        r"\b(?:offer spots in join order|staff chooses who to invite|first.come[, ]+first.served)\b",
+        "eventWaitlist",
+    ),
+    "detail-event-format": Detail(
+        "Event attendance format", "Where will people attend the event?",
+        "Determines whether event pages need venue details or online joining instructions.",
+        guided_id="eventFormat", priority="P2", features=("Event pages",),
+    ),
+    "detail-article-approval": Detail(
+        "Article publishing permissions", "Who can publish an article?",
+        "Determines who can move an article from draft to published.",
+        r"\b(?:publish articles|article publishing)\b",
+        r"\b(?:authors publish directly|an editor approves drafts|only the site owner publishes)\b",
+        "articleApproval", features=("Publish articles",),
+    ),
+    "detail-article-topics": Detail(
+        "Article discovery", "How should readers find articles?",
+        "Determines how articles are organised and searchable.",
+        guided_id="articleTopics", priority="P2", features=("Article search and categories",),
+    ),
+    "detail-newsletter-delivery": Detail(
+        "Newsletter sign-up destination", "Where should newsletter sign-ups go?",
+        "Identifies the destination for new subscribers.",
+        r"\bnewsletter sign[- ]?ups?\b",
+        guided_id="newsletterDelivery", features=("Newsletter sign-up",),
+    ),
+    "detail-directory-filters": Detail(
+        "Listing filters", "How should visitors narrow the listings?",
+        "Defines which listing fields need to be searchable.",
+        r"\b(?:listing search|search (?:the )?listings)\b",
+        r"\bfilter listings by [^.;!?\r\n]{2,100}",
+        "directoryFilters", features=("Listing search",),
+    ),
+    "detail-directory-review": Detail(
+        "Listing review and publishing", "How should a submitted listing go live?",
+        "Determines whether submissions require approval and who can publish them.",
+        r"\b(?:listing submissions?|submit (?:a |their )?listings?)\b",
+        r"\b(?:staff reviews submissions|verified owners publish|publish submissions immediately)\b",
+        "directoryReview", features=("Listing submissions",),
+    ),
+    "detail-donation-frequency": Detail(
+        "Donation frequency", "How often can supporters donate?",
+        "Determines whether the donation workflow needs recurring payment schedules.",
+        r"\b(?:accept(?:ing)? donations|collect(?:ing)? donations)\b",
+        r"\b(?:one-time and recurring donations|one-time donations only|recurring donations only)\b",
+        "donationFrequency", features=("Accept donations",),
+    ),
+    "detail-donation-receipt": Detail(
+        "Donation confirmation", "How should donors receive confirmation?",
+        "Defines what donors receive after a successful donation.",
+        r"\b(?:accept(?:ing)? donations|collect(?:ing)? donations)\b",
+        r"\b(?:email (?:a |each )?donation receipt|show (?:a )?donation confirmation page)\b",
+        "donationReceipt", priority="P2", features=("Accept donations",),
+    ),
+    "detail-volunteer-review": Detail(
+        "Volunteer sign-up follow-up", "What happens after someone signs up to volunteer?",
+        "Defines the next action for volunteers and coordinators.",
+        r"\bvolunteer sign[- ]?ups?\b",
+        guided_id="volunteerReview", features=("Volunteer sign-up",),
     ),
     "detail-languages": Detail(
         "Supported interface languages", "Which languages must the interface support at launch?",
@@ -225,9 +320,14 @@ def enrich_brief(source: str, guided: GuidedAnswers | None, findings: list[Findi
         "detail-approval-condition": approval_mode == "Automatic by rule",
     }
     for field, detail in DETAILS.items():
+        if field == "detail-event-waitlist" and "eventCapacity" in answers and answers["eventCapacity"] != "Open a waitlist":
+            continue
         if field == "detail-access-roles" and any(item.field_id.startswith("workflow-access-") for item in findings):
             continue
-        if field in explicit or not (active.get(field) or _quote(sections, detail.trigger)):
+        if field in explicit or not (
+            active.get(field) or any(feature in features for feature in detail.features)
+            or _quote(sections, detail.trigger)
+        ):
             continue
         evidence = _quote(sections, detail.answer)
         additions.append(_decision(field, detail.label, evidence))

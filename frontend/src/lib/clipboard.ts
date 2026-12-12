@@ -52,6 +52,7 @@ export function formatCompleteBrief(state: LocalWorkspaceState): string {
   const missing = state.findings.filter((f) => f.category === "missing");
 
   const sections: string[] = [
+    "DEVELOPER BRIEF",
     `${state.draftLabel.toUpperCase()}`,
     "========================================",
     "",
@@ -90,6 +91,28 @@ export function formatCompleteBrief(state: LocalWorkspaceState): string {
   ];
 
   return sections.join("\n");
+}
+
+export function clientBriefDecisions(state: LocalWorkspaceState) {
+  return state.fields.filter(field => field.status !== "to_be_confirmed" && field.value.trim());
+}
+
+export function formatClientBrief(state: LocalWorkspaceState): string {
+  const decisions = clientBriefDecisions(state);
+  return [
+    "CLIENT BRIEF",
+    state.draftLabel,
+    "",
+    "PROJECT DECISIONS",
+    ...(decisions.length
+      ? decisions.map(field => `- ${field.label}: ${field.value}${field.status === "user_edited" ? " (please review)" : ""}`)
+      : ["- No project decisions have been recorded yet."]),
+    "",
+    "STILL TO DECIDE",
+    ...(state.questions.length
+      ? state.questions.map(question => `- ${question.text}`)
+      : ["- No follow-up questions were flagged."]),
+  ].join("\n");
 }
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {

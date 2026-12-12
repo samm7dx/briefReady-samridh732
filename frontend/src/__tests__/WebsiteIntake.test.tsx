@@ -2,7 +2,48 @@ import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { WebsiteIntake } from "@/components/WebsiteIntake";
-import { questionsFor, workflowShortlist } from "@/lib/discovery";
+import { discoverySubmission, questionsFor, workflowShortlist } from "@/lib/discovery";
+
+it("opens the project notebook from its disclosure control", () => {
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} />);
+  const summary = screen.getByText("Project notebook").closest("summary")!;
+  const notebook = summary.closest("details");
+  expect(notebook).not.toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(notebook).toHaveAttribute("open");
+  expect(screen.getByRole("group", { name: "Note categories" })).toBeVisible();
+  fireEvent.click(summary);
+  expect(notebook).not.toHaveAttribute("open");
+});
+
+it("drops the waitlist decision from the submitted brief when registration closes instead", () => {
+  const answers = {
+    project: ["Events and ticketing"], features: ["Event registration"],
+    eventCapacity: ["Open a waitlist"], eventWaitlist: ["Offer spots in join order"],
+  };
+  expect(questionsFor(answers).some(question => question.id === "eventWaitlist")).toBe(true);
+  const updated = { ...answers, eventCapacity: ["Close registration"] };
+  expect(discoverySubmission(updated, questionsFor(updated)).request_text).not.toContain("join order");
+});
+
+it.each([
+  ["Events and ticketing", "Sell event tickets", "Event tickets", "eventCapacity"],
+  ["Education and courses", "Let learners enrol", "Course enrolment", "courseAccess"],
+  ["Blog, news or publication", "Publish articles", "Publish articles", "articleApproval"],
+  ["Directory or listings", "Let people submit listings", "Listing submissions", "directoryReview"],
+  ["Nonprofit or fundraising", "Collect donations", "Accept donations", "donationFrequency"],
+])("asks a relevant launch decision for %s", (project, idea, feature, decision) => {
+  const answers = { project: [project], idea: [idea], features: [feature], [decision]: ["A concrete answer"] };
+  const questions = questionsFor(answers);
+  expect(questions.find(question => question.id === "features")?.recommended).toContain(feature);
+  expect(questions.find(question => question.id === "features")?.options).not.toContain("Seat management");
+  const selected = questions.find(question => question.id === decision);
+  expect(selected?.options?.length).toBeGreaterThan(1);
+  expect(discoverySubmission(answers, questions).guided_answers.answers).toContainEqual({
+    question_id: decision, question: selected?.title, answer: "A concrete answer",
+  });
+  expect(questionsFor({ ...answers, features: [] }).some(question => question.id === decision)).toBe(false);
+});
 
 it("builds a reservation test from selected rules and clears approval when a rule changes", () => {
   const onGenerate = vi.fn();
@@ -26,7 +67,7 @@ it("builds a reservation test from selected rules and clears approval when a rul
   fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
   expect(onGenerate).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("checkbox"));
-  click("Create my developer brief");
+  click("Generate briefs");
   const [source, guided] = onGenerate.mock.calls[0];
   expect(source).toContain("After 15 minutes without purchase");
   expect(source).not.toContain("30 minutes");
@@ -72,7 +113,7 @@ it("ranks the next service decision and removes staff answers after switching to
   expect(shortlist().getByRole("button", { name: "Which slots can be confirmed automatically?" })).toBeVisible();
   expect(shortlist().queryByText("What happens if staff decline a booking?")).toBeNull();
   fireEvent.click(screen.getByRole("checkbox"));
-  click("Create my developer brief");
+  click("Generate briefs");
   expect(onGenerate.mock.calls[0][0]).toContain("Automatic confirmation");
   expect(onGenerate.mock.calls[0][0]).not.toContain("Salon manager");
 });
@@ -110,7 +151,7 @@ it("opens the highest-ranked follow-up before a lower-ranked question already in
     fireEvent.change(answer, { target: { value: "English and Hindi" } });
     fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
     fireEvent.click(screen.getByRole("checkbox"));
-    click("Create my developer brief");
+    click("Generate briefs");
     expect(onGenerate.mock.calls[0][1].answers).toContainEqual(expect.objectContaining({
       question_id: "followup-detail-languages", answer: "English and Hindi",
     }));

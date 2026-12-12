@@ -57,7 +57,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const nextDecisions = workflowShortlist(questions, answers);
   const update = (value: string[]) => {
     const contextChanged = ["project", "idea", "offer"].includes(question.id) && answers[question.id]?.join() !== value.join();
-    const branchChanged = (question.workflow || ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations"].includes(question.id)) && answers[question.id]?.join() !== value.join();
+    const branchChanged = (question.workflow || ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations", "eventCapacity"].includes(question.id)) && answers[question.id]?.join() !== value.join();
     if (contextChanged || branchChanged) { setFollowups([]); setAnalysis(null); }
     setAnswers(previous => {
       if (contextChanged) {
@@ -161,7 +161,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
         <div className="conversation-card">
           {review ? <div>
             <h2 ref={heading} tabIndex={-1} className="question-title">Review your project plan</h2>
-            <p className="question-hint">Review your decisions, revisit open questions, then create the developer brief. Undecided details stay marked for clarification.</p>
+            <p className="question-hint">Review your decisions, revisit open questions, then create both briefs. Undecided details stay marked for clarification.</p>
             {nextDecisions.length > 0 && <section className="mt-4 rounded-xl border border-teal-100 bg-teal-50/60 p-3" aria-label="Next workflow decisions">
               <h3 className="text-sm font-semibold">Next workflow decisions</h3>
               <ol className="mt-2 grid gap-2">
@@ -180,7 +180,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
             <div className="review-actions"><button type="button" disabled={busy || !answers.idea?.[0] || latestReview} onClick={() => void checkGaps()} className="secondary-button">{checking ? "Reviewing your decisions…" : latestReview ? "Gaps checked" : "Check for gaps"}</button><p className="text-xs leading-relaxed text-slate-500">Get up to three follow-up questions about open decisions.</p></div>
             {analysis && <p className="mt-3 text-xs text-teal-800">{latestReview ? "Review is up to date. Any remaining gaps stay visible in the brief." : "Answers have changed since the last review. Check again or include them in the final analysis."}</p>}
             <label className="confirmation"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />These answers reflect what I have decided. Uncertain answers still need clarification.</label>
-            <button type="button" disabled={busy || !confirmed || !answers.idea?.[0]?.trim() && !answers.project?.length} className="primary-button" onClick={() => { if (onGenerate) onGenerate(source, submission.guided_answers); else onAdd(source); setConfirmed(false); }}>{onGenerate ? "Create my developer brief" : "Add confirmed answers to request"}<span aria-hidden="true"> ↗</span></button>
+            <button type="button" disabled={busy || !confirmed || !answers.idea?.[0]?.trim() && !answers.project?.length} className="primary-button" onClick={() => { if (onGenerate) onGenerate(source, submission.guided_answers); else onAdd(source); setConfirmed(false); }}>{onGenerate ? "Generate briefs" : "Add confirmed answers to request"}<span aria-hidden="true"> ↗</span></button>
           </div> : <fieldset disabled={busy} className="min-w-0" key={question.id}>
             <legend className="sr-only">{question.title}</legend>
             <h2 ref={heading} tabIndex={-1} className="question-title">{question.title}</h2>
@@ -205,7 +205,14 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
         </div>
       </div>
       <details className="fax-notebook">
-        <summary>Project notebook <span>{entries.length} recorded</span></summary>
+        <summary>
+          <strong>Project notebook</strong>
+          <span>{entries.length} recorded</span>
+          <span className="fax-notebook-action" aria-hidden="true">
+            <span className="fax-notebook-open">Open</span>
+            <span className="fax-notebook-close">Close</span>
+          </span>
+        </summary>
         <div className="notebook-workspace">
           <section className="project-notebook" aria-labelledby="project-notebook-heading">
             <h3 id="project-notebook-heading" className="sr-only">Answer status</h3>
