@@ -85,6 +85,40 @@ it("waits for the first custom approver before asking for the second and exclude
   expect(shortlist({ ...base, approval: ["Automatic by rule"], approvalOwner: ["Team manager"], approvalSecond: ["Finance lead"] })).toEqual(["approvalCondition"]);
 });
 
+it("opens the highest-ranked follow-up before a lower-ranked question already in the interview", async () => {
+  const onGenerate = vi.fn();
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+    const request = JSON.parse(init?.body as string);
+    return Response.json({
+      contract_version: "1.0.0", original_request: request.request_text, findings: [],
+      editable_brief: {}, deliverables: [], review_items: [],
+      client_questions: [
+        { id: "q-detail-languages", text: "Which languages must the interface support at launch?", priority_reason: "Sets the translation scope." },
+        { id: "q-dates", text: "When do you need it?", priority_reason: "Defines the timeline." },
+      ],
+    });
+  });
+  try {
+    render(<WebsiteIntake disabled={false} onAdd={vi.fn()} onGenerate={onGenerate} />);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    click("Business owner"); click("Continue");
+    click("Business website"); click("Continue");
+    fireEvent.change(screen.getByRole("textbox", { name: "What should this project help people do?" }), { target: { value: "Build multilingual navigation." } });
+    fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+    click("Check for gaps");
+    const answer = await screen.findByRole("textbox", { name: "Which languages must the interface support at launch?" });
+    fireEvent.change(answer, { target: { value: "English and Hindi" } });
+    fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    click("Create my developer brief");
+    expect(onGenerate.mock.calls[0][1].answers).toContainEqual(expect.objectContaining({
+      question_id: "followup-detail-languages", answer: "English and Hindi",
+    }));
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
 it("gives a custom app at least ten discovery questions and branches on access and integration decisions", () => {
   const answers = { project: ["Custom application"], idea: ["Coordinate maintenance requests"], features: ["Review and approve"] };
   const base = questionsFor(answers);

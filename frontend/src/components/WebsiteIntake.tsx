@@ -7,6 +7,22 @@ import { VoiceInput } from "./VoiceInput";
 import { JourneyPreview } from "./JourneyPreview";
 import { requirementStatuses, StatusTile, type RequirementStatus } from "./RequirementStatus";
 
+const discoveryQuestionIds: Record<string, string> = {
+  "q-detail-catalogue-filters": "filters",
+  "q-detail-checkout": "cart",
+  "q-detail-fulfilment": "fulfilment",
+  "q-detail-attendance": "attendance",
+  "q-detail-access-roles": "roleRules",
+  "q-detail-booking-confirmation": "serviceConfirmation",
+  "q-detail-booking-approver": "serviceApprover",
+  "q-detail-booking-decline": "serviceDecline",
+  "q-detail-booking-availability": "serviceAvailability",
+  "q-detail-approval-mode": "approval",
+  "q-detail-approval-owner": "approvalOwner",
+  "q-detail-approval-second": "approvalSecond",
+  "q-detail-approval-condition": "approvalCondition",
+};
+
 export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boolean; onAdd: (text: string) => void; onGenerate?: (text: string, guided: GuidedAnswers) => void }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [questionId, setQuestionId] = useState("role");
@@ -107,23 +123,32 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
       const result = await generateBrief({ ...submission, client_language: "und", output_language: "en", question_language: "en" }, abort.signal);
       if (abort.signal.aborted) return;
       setAnalysis(result);
-      const openTitles = new Set(result.client_questions.slice(0, 3).map(q => q.text.toLowerCase().trim()));
-      const existingOpen = openQuestions.find(q => answerStatus(valuesFor(q.id)) === "missing" && openTitles.has(q.title.toLowerCase().trim()));
-      if (existingOpen) {
-        goTo(existingOpen.id);
-        return;
+      const next: Question[] = [];
+      const additional: Question[] = [];
+      for (const candidate of result.client_questions) {
+        const title = candidate.text.trim().toLowerCase();
+        if (next.some(item => item.title.trim().toLowerCase() === title)) continue;
+        const prior = questions.find(item => item.id === discoveryQuestionIds[candidate.id] ||
+          item.title.trim().toLowerCase() === title);
+        if (prior) {
+          if (answerStatus(valuesFor(prior.id)) !== "recorded" && !next.some(item => item.id === prior.id)) next.push(prior);
+        } else {
+          const currency = candidate.text === "What currency is that budget in?";
+          const item: Question = {
+            id: currency ? "followup-budget-currency" : candidate.id.replace(/^q-/, "followup-").slice(0, 64),
+            title: candidate.text,
+            hint: candidate.priority_reason || "Clarify this decision before estimating the work.",
+            options: currency ? ["INR", "USD", "EUR", "GBP"] : undefined,
+          };
+          if (questions.some(question => question.id === item.id) || additional.some(question => question.id === item.id)) continue;
+          additional.push(item);
+          next.push(item);
+        }
+        if (next.length === 3) break;
       }
-      // Retain answered follow-ups and add only new questions from the latest verified review.
-      const existing = new Set(questions.map(q => q.title.toLowerCase().trim()));
-      const additional = result.client_questions.filter(q => !existing.has(q.text.toLowerCase().trim())).slice(0, 3).map((q, i) => ({
-        id: `followup-${followups.length + i}`,
-        title: q.text,
-        hint: q.priority_reason || "This detail needs clarification before the developer can estimate the work.",
-        options: q.text === "What currency is that budget in?" ? ["INR", "USD", "EUR", "GBP"] : undefined,
-      }));
       setFollowups(previous => [...previous, ...additional]);
       setConfirmed(false);
-      if (additional.length) goTo(additional[0].id);
+      if (next.length) goTo(next[0].id);
     } catch (err) { if (!abort.signal.aborted) setError(err instanceof Error ? err.message : "Could not review the answers. Please retry."); }
     finally { if (!abort.signal.aborted) setChecking(false); }
   };
