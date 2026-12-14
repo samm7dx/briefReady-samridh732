@@ -30,7 +30,9 @@ Run BriefReady locally with Python 3.11+ and Node.js. Install dependencies from 
 
 ## Start the app
 
-Run these in two PowerShell terminals from the repository root. The example uses mock mode and needs no API key. For Gemini, set `BRIEFREADY_PROVIDER` to `gemini` and configure `backend/.env` as described above.
+Run these in two PowerShell terminals from the repository root. The example uses mock mode and needs no API key. For Gemini, configure `backend/.env` as described above and replace the backend command's `$env:BRIEFREADY_PROVIDER = "mock"` with `$env:BRIEFREADY_PROVIDER = "gemini"`. Keep the key in the backend environment. Check `/health` for `"provider":"gemini"` after startup.
+
+Gemini can suggest source-backed technical follow-ups during guided discovery and final brief generation. The backend accepts only supported decision IDs with matching stakeholder wording and keeps answered decisions out of the follow-up list. If the early model call is unavailable, discovery uses the local rules.
 
 Backend:
 

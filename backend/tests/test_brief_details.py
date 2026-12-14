@@ -93,6 +93,42 @@ def test_optional_scope_and_rejected_budget_are_not_confirmed(client):
     assert not any(item["category"] == "confirmed" and "multilingual" in item["description"].lower() for item in result["findings"])
 
 
+def test_weather_request_promotes_open_decisions_and_retains_stated_requirements(client):
+    result = generate(client, "☀️ Weather app for Delhi with a 7-day forecast. Use Open-Meteo. No weather alerts.")
+    questions = [q["id"] for q in result["client_questions"]]
+    assert questions[0] == "q-detail-weather-location"
+    assert "q-detail-weather-refresh" in questions
+    assert not set(questions).intersection({
+        "q-detail-weather-coverage", "q-detail-weather-horizon", "q-detail-weather-provider",
+        "q-detail-weather-alert-rule", "q-detail-weather-alert-channel", "q-detail-weather-location-fallback",
+    })
+    fields = {f["id"]: f for f in result["editable_brief"]["fields"]}
+    for field, value in {"coverage": "Delhi", "horizon": "7-day forecast", "provider": "Open-Meteo"}.items():
+        brief_field = fields[f"bf-detail-weather-{field}"]
+        assert brief_field["status"] == "confirmed"
+        assert value in brief_field["value"]
+
+
+def test_weather_fallback_follows_the_explicit_location_choice(client):
+    guided = [
+        {"question_id": "idea", "question": "What should this project help people do?", "answer": "Build a weather app."},
+        {"question_id": "weatherLocation", "question": "How should users choose a location?", "answer": "Use device location"},
+        {"question_id": "weatherProvider", "question": "Where should the weather data come from?", "answer": "Use an existing provider"},
+    ]
+
+    def submit():
+        source = "\n\n".join(["Client discovery answers", *(f"{row['question']}\n{row['answer']}" for row in guided)])
+        return generate(client, source, guided)
+
+    result = submit()
+    assert result["client_questions"][0]["id"] == "q-detail-weather-location-fallback"
+    assert any(q["id"] == "q-detail-weather-provider" for q in result["client_questions"])
+    guided[1]["answer"] = "Search by city or postcode"
+    result = submit()
+    assert not any(q["id"] == "q-detail-weather-location-fallback" for q in result["client_questions"])
+    assert not any(q["id"] == "q-detail-weather-location" for q in result["client_questions"])
+
+
 def test_event_capacity_is_open_until_client_answers_and_is_not_asked_again(client):
     guided = [
         {"question_id": "project", "question": "What are you planning?", "answer": "Events and ticketing"},

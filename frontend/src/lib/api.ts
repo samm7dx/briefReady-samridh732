@@ -62,8 +62,21 @@ export async function generateBrief(
   payload: GenerateBriefRequest,
   signal?: AbortSignal
 ): Promise<GenerateBriefResponse> {
+  return requestBrief("generate", payload, signal, DEFAULT_TIMEOUT_MS);
+}
+
+export async function inspectTechnicalRequirements(payload: GenerateBriefRequest, signal?: AbortSignal) {
+  return requestBrief("technical-discovery", payload, signal, 13000);
+}
+
+async function requestBrief(
+  route: "generate" | "technical-discovery",
+  payload: GenerateBriefRequest,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): Promise<GenerateBriefResponse> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   const onExternalAbort = () => controller.abort();
   if (signal) {
@@ -79,7 +92,7 @@ export async function generateBrief(
   }
 
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/briefs/generate`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/briefs/${route}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -14,6 +14,8 @@
 - Offsets are zero-based, start-inclusive/end-exclusive **Unicode code-point indices** into the exact Python string `original_request` (equivalent to Python string indexing). JavaScript clients MUST convert to UTF-16 code-unit positions before using native string slicing/DOM APIs. Do not use UTF-8 byte offsets or browser `.length` as the contract unit.
 - Editing never mutates `original_request` or source evidence. An edited finding's state becomes `user_edited`; it is no longer represented as verified model/source content. User edits cannot be promoted back to `verified` through this API. The frontend holds edits locally; no persistence endpoint exists.
 - Every client question must link to at least one returned `unclear` or `missing` finding. A question may not link to confirmed findings.
+- `POST /api/v1/briefs/technical-discovery` accepts the same validated transcript and response shapes. It checks stakeholder wording against a technical decision catalogue. In Gemini mode, the model can nominate catalogue decisions using verbatim source excerpts. Timeouts and provider errors leave the deterministic preview available. The normal generation endpoint applies the same evidence checks to its model nominations.
+- Guided interview prompts are excluded as evidence. Technical follow-ups use server-written questions and link to the exact stakeholder statement that made the decision applicable.
 - Stable IDs are unique within a single response only; no cross-run identity is promised.
 
 ## 2. Limits and validation

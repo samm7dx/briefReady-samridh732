@@ -5,6 +5,7 @@ import re
 
 from app.schemas.brief import Evidence, Finding, FindingCategory, FindingState, GuidedAnswers
 from app.services.brief_details import DETAILS
+from app.services.technical_discovery import TECHNICAL_DECISIONS
 
 
 _QUESTIONS: dict[str, tuple[str, str]] = {
@@ -37,6 +38,10 @@ _BLOCK = re.compile(r"(?:\r?\n){2,}(?P<title>[^\r\n]+)\r?\n(?P<answer>.+?)(?=(?:
 _UNCERTAIN = re.compile(r"\b(?:to be confirmed|not sure|undecided|don't know|developer to recommend)\b", re.I)
 _CURRENCY = re.compile(r"[₹$€£¥]|\b(?:INR|USD|EUR|GBP|CAD|AUD|AED|rupees?|dollars?|euros?|pounds?)\b", re.I)
 _VAGUE = {"no", "all", "yes", "everything", "testing", "i have a fixed budget", "i have a rough range", "i need an estimate first", "approve against the agreed scope"}
+_WEATHER_VAGUE = {
+    "detail-weather-provider": {"use an existing provider"},
+    "detail-weather-coverage": {"one city or region", "selected cities or countries"},
+}
 
 _DECISIONS = {
     "project": ("deliverables", "Project type"),
@@ -57,6 +62,7 @@ _DECISIONS = {
     "success": ("definition_of_done", "Acceptance checks"),
     **{detail.guided_id: (field, detail.label) for field, detail in DETAILS.items() if detail.guided_id},
     **{f"followup-{field}": (field, detail.label) for field, detail in DETAILS.items()},
+    **{f"followup-{field}": (field, detail.label) for field, detail in TECHNICAL_DECISIONS.items()},
 }
 
 
@@ -126,7 +132,8 @@ def guided_findings(source: str, guided: GuidedAnswers | None = None) -> list[Fi
             continue
 
         missing_currency = field == "budget" and bool(re.search(r"\d", answer)) and not (_CURRENCY.search(answer) or has_currency)
-        vague = answer.casefold().strip(".?!") in _VAGUE or bool(_UNCERTAIN.search(answer))
+        normalized = answer.casefold().strip(".?!")
+        vague = normalized in _VAGUE or normalized in _WEATHER_VAGUE.get(field, ()) or bool(_UNCERTAIN.search(answer))
         if title == "Budget currency":
             vague = not bool(_CURRENCY.fullmatch(answer))
         unresolved = missing_currency or vague

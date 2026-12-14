@@ -4,6 +4,78 @@ import { expect, it, vi } from "vitest";
 import { WebsiteIntake } from "@/components/WebsiteIntake";
 import { discoverySubmission, questionsFor, workflowShortlist } from "@/lib/discovery";
 
+it("automatically inserts a technical follow-up with the stakeholder's wording", async () => {
+  const onGenerate = vi.fn();
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+    const request = JSON.parse(String(init?.body));
+    return Response.json({
+      contract_version: "1.0.0", original_request: request.request_text,
+      findings: [{ id: "f-technical-file-formats", evidence: [{ kind: "source_quote", quote: "upload assignments" }] }],
+      editable_brief: {}, deliverables: [], review_items: [],
+      client_questions: [{
+        id: "q-technical-file-formats", text: "What file types should uploads accept?",
+        priority_reason: "Defines which file formats pass validation.",
+        linked_finding_ids: ["f-technical-file-formats"],
+      }],
+    });
+  });
+  try {
+    render(<WebsiteIntake disabled={false} onAdd={vi.fn()} onGenerate={onGenerate} />);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    click("Business owner"); click("Continue"); click("Custom application"); click("Continue");
+    fireEvent.change(screen.getByRole("textbox", { name: "What should this project help people do?" }), {
+      target: { value: "Learners upload assignments." },
+    });
+    click("Continue");
+    expect(screen.queryByRole("button", { name: "Submit requests" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "What should people be able to do?" }), {
+      target: { value: "Learners submit their completed homework." },
+    });
+    click("Continue");
+    const answer = await screen.findByRole("textbox", { name: "What file types should uploads accept?" });
+    expect(screen.getByText("upload assignments", { selector: "q" })).toBeVisible();
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/technical-discovery$/);
+    fireEvent.change(answer, { target: { value: "PDF only" } });
+    fireEvent.click(screen.getByRole("button", { name: /Review answers/ }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    click("Generate briefs");
+    expect(onGenerate.mock.calls[0][1].answers).toContainEqual(expect.objectContaining({
+      question_id: "followup-technical-file-formats", answer: "PDF only",
+    }));
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+it("uses a weather request to ask what is still open and follows location choices", () => {
+  render(<WebsiteIntake disabled={false} onAdd={vi.fn()} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Business owner"); click("Continue"); click("Custom application"); click("Continue");
+  fireEvent.change(screen.getByRole("textbox", { name: "What should this project help people do?" }), {
+    target: { value: "Weather app for Delhi with a 7-day forecast. Use Open-Meteo. No weather alerts." },
+  });
+  click("Continue");
+  expect(screen.getByRole("button", { name: /Forecasts/ })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Submit requests" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Forecasts/ }));
+  click("Continue"); click("Use device location"); click("Continue");
+  expect(screen.getByRole("heading", { name: "What should happen if location access is denied?" })).toBeVisible();
+  click("Offer a city search"); click("Back");
+  click("Search by city or postcode"); click("Continue");
+  expect(screen.getByRole("heading", { name: "How often should the app refresh weather data?" })).toBeVisible();
+});
+
+it("only includes forecast and alert questions when their features apply", () => {
+  const base = { project: ["Custom application"], idea: ["Build a weather app. No weather alerts."] };
+  expect(questionsFor(base).some(q => q.id === "weatherAlertRule" || q.id === "weatherHorizon")).toBe(false);
+  const chosen = { ...base, idea: ["Build a weather app."], features: ["Forecasts", "Weather alerts"] };
+  expect(questionsFor(chosen).map(q => q.id)).toEqual(expect.arrayContaining(["weatherHorizon", "weatherAlertRule", "weatherAlertChannel"]));
+  const undecided = { ...base, idea: ["Build a weather app. Should we use Open-Meteo?"] };
+  expect(questionsFor(undecided).some(q => q.id === "weatherProvider")).toBe(true);
+  const answeredEarlier = { ...base, weatherCoverage: ["One city or region"], "weatherCoverage:notes": ["Delhi. Use Open-Meteo."] };
+  expect(questionsFor(answeredEarlier).some(q => q.id === "weatherProvider")).toBe(false);
+});
+
 it("opens the project notebook from its disclosure control", () => {
   render(<WebsiteIntake disabled={false} onAdd={vi.fn()} />);
   const summary = screen.getByText("Project notebook").closest("summary")!;

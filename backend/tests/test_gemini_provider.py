@@ -153,6 +153,50 @@ def test_gemini_timeout_retries_once(gemini_transport) -> None:
     assert len(requests) == 2
 
 
+def test_gemini_discovers_open_decisions_from_verbatim_stakeholder_words(gemini_transport) -> None:
+    requests, responses = gemini_transport
+    source = "Students drop a file into the submission form. Accept PDF files. No integrations."
+    gaps = [
+        {"decision_id": "technical-file-limits", "quote": "Students drop a file into the submission form."},
+        {"decision_id": "technical-file-formats", "quote": "Students drop a file into the submission form."},
+        {"decision_id": "technical-login", "quote": "Students drop a file into the submission form."},
+        {"decision_id": "technical-integration", "quote": "Connect to the CRM."},
+        {"decision_id": "technical-unknown", "quote": "Students drop a file into the submission form."},
+    ]
+    responses.extend([
+        _completed_response(json.dumps({"technical_gaps": gaps})),
+        _completed_response(json.dumps({"findings": [], "technical_gaps": gaps})),
+    ])
+
+    with TestClient(create_app()) as client:
+        for endpoint in ("technical-discovery", "generate"):
+            response = client.post(f"/api/v1/briefs/{endpoint}", json={"request_text": source})
+            assert response.status_code == 200, response.text
+            result = GenerateBriefResponse.model_validate(response.json())
+            questions = [question for question in result.client_questions if question.id.startswith("q-technical-")]
+            assert [q.id for q in questions] == ["q-technical-file-limits"]
+            finding = next(f for f in result.findings if f.id == questions[0].linked_finding_ids[0])
+            assert finding.category == "unclear"
+            assert finding.evidence[0].quote == gaps[0]["quote"]
+            assert any(f.field_id == "technical-file-formats" and f.category == "confirmed" for f in result.findings)
+
+    early, final = [json.loads(request.content) for request in requests]
+    assert early["generationConfig"]["responseJsonSchema"]["required"] == ["technical_gaps"]
+    assert "technical_gaps" in final["generationConfig"]["responseJsonSchema"]["properties"]
+    for payload in (early, final):
+        assert "IDs (omit from technical_gaps): technical-file-formats" in payload["contents"][0]["parts"][0]["text"]
+
+
+def test_gemini_discovery_continues_with_local_rules_when_quota_is_exhausted(gemini_transport) -> None:
+    requests, responses = gemini_transport
+    responses.append(httpx.Response(429, json={"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}}))
+    with TestClient(create_app()) as client:
+        response = client.post("/api/v1/briefs/technical-discovery", json={"request_text": "Students upload assignments."})
+    assert response.status_code == 200, response.text
+    assert any(q["id"] == "q-technical-file-limits" for q in response.json()["client_questions"])
+    assert len(requests) == 1
+
+
 def test_gemini_exhausted_quota_uses_retry_info(gemini_transport) -> None:
     requests, responses = gemini_transport
     responses.append(httpx.Response(429, json={

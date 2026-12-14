@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from app.schemas.brief import CandidateExtraction
+from app.schemas.brief import CandidateExtraction, CandidateTechnicalGap
 
 
 class ProviderError(Exception):
@@ -39,11 +39,18 @@ class ProviderExtractionInput:
     output_language: str
     question_language: str
     timeout_seconds: float = 30.0
+    settled_decision_ids: tuple[str, ...] = ()
 
 
 class StructuredBriefProvider(ABC):
     """Provider-agnostic interface for structured candidate extraction (no tools)."""
 
+    extractive_evidence = False
+
     @abstractmethod
     async def extract_candidates(self, payload: ProviderExtractionInput) -> CandidateExtraction:
         """Return untrusted candidate findings from bounded client request text."""
+
+    async def suggest_technical_gaps(self, payload: ProviderExtractionInput) -> list[CandidateTechnicalGap]:
+        """Optional model assistance for discovery before the final analysis."""
+        return []

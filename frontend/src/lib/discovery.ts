@@ -1,6 +1,7 @@
 import type { GuidedAnswers } from "./types";
+import { isWeatherProject, recommendedWeatherFeatures, weatherFeatures, weatherQuestions } from "./weatherDiscovery";
 
-export type Question = { id: string; title: string; options?: string[]; suggestions?: readonly string[]; recommended?: readonly string[]; multiple?: boolean; hint: string; workflow?: "service-booking" | "custom-approval" };
+export type Question = { id: string; title: string; options?: string[]; suggestions?: readonly string[]; recommended?: readonly string[]; multiple?: boolean; hint: string; sourceQuote?: string; workflow?: "service-booking" | "custom-approval" };
 export type Answers = Record<string, string[]>;
 
 const HOLD_BEFORE_PAYMENT = "Hold before paying";
@@ -146,6 +147,7 @@ const projectGoals: Record<string, readonly string[]> = {
 export function featureOptions(answers: Record<string, string[]>): string[] {
   const idea = [...(answers.idea ?? []), ...(answers.offer ?? []), ...(answers.catalogue ?? [])].join(" ").toLowerCase();
   const project = answers.project?.[0];
+  if (isWeatherProject(answers)) return weatherFeatures;
   const profile = websiteCategory(project);
   if (profile) return [...profile.features, "Something else"];
   const retail = /\b(thrift\w*|jacket\w*|clothes|clothing|shoppers|shop|sell|ecommerce|e-commerce|online store|order online|pickup or delivery)\b/.test(idea);
@@ -158,6 +160,9 @@ export function featureOptions(answers: Record<string, string[]>): string[] {
   }
   if (project === "Portfolio") return ["Showcase", "Contact enquiries", "Bookings", "Something else"];
   if (project === "Custom application" || project === "Internal tools and operations") {
+    if (project === "Custom application" && !/\b(requests?|approv\w*|workflow|operations|records|manual process|track progress)\b/.test(idea)) {
+      return [];
+    }
     return ["Submit requests", "Review and approve", "Track progress", "Manage records", "Send reminders", "Reports", "Something else"];
   }
   if (project === "Community or member platform") return ["Memberships", "Bookings", "Showcase", "Contact enquiries", "Something else"];
@@ -181,8 +186,9 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   const selected = answers.features ?? [];
   const category = answers.project?.[0];
   const profile = websiteCategory(category);
+  const weather = isWeatherProject(answers);
   const idea = answers.idea?.[0]?.trim() ?? "";
-  const needsOffer = ["Business website", "Online store"].includes(category ?? "") &&
+  const needsOffer = !weather && ["Business website", "Online store"].includes(category ?? "") &&
     !!idea && idea.split("\n").every(line => category && projectGoals[category].some(goal => goal === line.trim()));
   const questions: Question[] = [
     { id: "role", title: "How do you work with technology?", options: ["Business owner", "Student / CSE engineer", "Developer / technical team", "Operations / production team"], hint: "Pick what feels closest to you." },
@@ -201,6 +207,7 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   const featureChoices = featureOptions(answers);
   const intent = [idea, ...(answers.offer ?? [])].join(" ");
   const suggested = [
+    ...(weather ? recommendedWeatherFeatures(answers) : []),
     /\b(brows\w*|catalogue|catalog)\b/i.test(intent) && "Browse catalogue",
     /\b(reserv\w*|book\w*)\b/i.test(intent) && "Bookings",
     /\b(pay\w*|deposit)\b/i.test(intent) && "Payments",
@@ -219,10 +226,21 @@ export function questionsFor(answers: Record<string,string[]>): Question[] {
   ].filter((choice): choice is string => typeof choice === "string" && featureChoices.includes(choice));
   questions.push({
     id: "features", title: "What should people be able to do?",
-    options: [...new Set([...suggested, ...featureChoices])], recommended: suggested, multiple: true,
-    hint: "Choose what fits your idea. You can add anything we missed.",
+    options: featureChoices.length ? [...new Set([...suggested, ...featureChoices])] : undefined,
+    recommended: suggested, multiple: featureChoices.length > 0,
+    sourceQuote: featureChoices.length ? undefined : idea,
+    hint: featureChoices.length
+      ? "Choose what fits your idea. You can add anything we missed."
+      : "Describe one or two actions people need to complete. Add any rules you already know.",
   });
   const add = (id:string,title:string,hint:string,options?:string[],multiple = false) => questions.push({id,title,hint,options,multiple});
+  if (weather) {
+    questions.push(...weatherQuestions(answers));
+    if (selected.includes("Something else")) add("customFeature", "What other feature do you need?", "Describe what someone should be able to do and any rules you already know.");
+    add("users", "Who is this for?", "Describe who uses the app and what decision the weather information helps them make.");
+    add("success", "What should work before you approve it?", "Describe a launch check, such as finding a city and seeing its forecast or handling an unavailable feed.");
+    return questions;
+  }
   for (const { forFeatures, when, ...question } of profile?.decisions ?? []) {
     if (forFeatures.some(feature => selected.includes(feature)) && (!when || answers[when.id]?.[0] === when.answer)) {
       questions.push(question);

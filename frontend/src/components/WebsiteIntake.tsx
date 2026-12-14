@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { generateBrief } from "@/lib/api";
+import { generateBrief, inspectTechnicalRequirements } from "@/lib/api";
 import { answerStatus, discoverySubmission, questionsFor, reservationInputs, reservationTest, workflowShortlist, type Answers, type Question } from "@/lib/discovery";
 import type { GenerateBriefResponse, GuidedAnswers } from "@/lib/types";
 import { VoiceInput } from "./VoiceInput";
@@ -40,7 +40,10 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   useEffect(() => { setCanReadAloud("speechSynthesis" in window && "SpeechSynthesisUtterance" in window); }, []);
   useEffect(() => () => window.speechSynthesis?.cancel(), [questionId, review]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [questionId, review]);
-  const questions = [...questionsFor(answers), ...followups];
+  const interview = questionsFor(answers);
+  const technicalQuestions = followups.filter(item => item.id.startsWith("followup-technical-"));
+  const questions = interview.flatMap(item => item.id === "features" ? [item, ...technicalQuestions] : [item]);
+  questions.push(...followups.filter(item => !item.id.startsWith("followup-technical-")));
   const index = Math.max(0, questions.findIndex(item => item.id === questionId));
   const question = questions[index];
   const valuesFor = (id: string) => [...(answers[id] ?? []), ...(answers[`${id}:notes`] ?? [])];
@@ -57,7 +60,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   const nextDecisions = workflowShortlist(questions, answers);
   const update = (value: string[]) => {
     const contextChanged = ["project", "idea", "offer"].includes(question.id) && answers[question.id]?.join() !== value.join();
-    const branchChanged = (question.workflow || ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations", "eventCapacity"].includes(question.id)) && answers[question.id]?.join() !== value.join();
+    const branchChanged = (question.workflow || ["features", "payment", "fulfilment", ...reservationInputs, "permissions", "integrations", "eventCapacity", "weatherLocation"].includes(question.id)) && answers[question.id]?.join() !== value.join();
     if (contextChanged || branchChanged) { setFollowups([]); setAnalysis(null); }
     setAnswers(previous => {
       if (contextChanged) {
@@ -105,6 +108,14 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
   };
   const goTo = (id: string) => { setQuestionId(id); setReview(false); setConfirmed(false); };
   const next = () => index === questions.length - 1 ? setReview(true) : setQuestionId(questions[index + 1].id);
+  const continueInterview = () => {
+    const requestMentionsTechnicalWork = /\b(?:uploads?|exports?|log[ -]?in|sign[ -]?in|notifications?|migrat\w*|import existing|searchable|search (?:the )?(?:records|articles|documents|directory|archive)|integrat\w*|sync with|WCAG|accessibility|concurrent users)\b/i.test(source);
+    if (question.id === "features" && !technicalQuestions.length && (requestMentionsTechnicalWork || !question.options)) {
+      void checkGaps(true, next);
+    } else {
+      next();
+    }
+  };
   const readQuestion = () => {
     window.speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(question.title);
@@ -114,15 +125,16 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
     if (voice) speech.voice = voice;
     window.speechSynthesis.speak(speech);
   };
-  const checkGaps = async () => {
-    if (analysis?.original_request === source) return;
+  const checkGaps = async (technicalOnly = false, continueWithoutQuestions?: () => void) => {
+    if (!technicalOnly && analysis?.original_request === source) return;
     controller.current?.abort();
     const abort = new AbortController(); controller.current = abort;
     setChecking(true); setError("");
     try {
-      const result = await generateBrief({ ...submission, client_language: "und", output_language: "en", question_language: "en" }, abort.signal);
+      const inspect = technicalOnly ? inspectTechnicalRequirements : generateBrief;
+      const result = await inspect({ ...submission, client_language: "und", output_language: "en", question_language: "en" }, abort.signal);
       if (abort.signal.aborted) return;
-      setAnalysis(result);
+      if (!technicalOnly) setAnalysis(result);
       const next: Question[] = [];
       const additional: Question[] = [];
       for (const candidate of result.client_questions) {
@@ -131,13 +143,16 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
         const prior = questions.find(item => item.id === discoveryQuestionIds[candidate.id] ||
           item.title.trim().toLowerCase() === title);
         if (prior) {
-          if (answerStatus(valuesFor(prior.id)) !== "recorded" && !next.some(item => item.id === prior.id)) next.push(prior);
+          const unresolved = candidate.id.startsWith("q-detail-weather-") || candidate.id.startsWith("q-technical-") || answerStatus(valuesFor(prior.id)) !== "recorded";
+          if (unresolved && !next.some(item => item.id === prior.id)) next.push(prior);
         } else {
           const currency = candidate.text === "What currency is that budget in?";
           const item: Question = {
             id: currency ? "followup-budget-currency" : candidate.id.replace(/^q-/, "followup-").slice(0, 64),
             title: candidate.text,
             hint: candidate.priority_reason || "Clarify this decision before estimating the work.",
+            sourceQuote: result.findings.find(finding => candidate.linked_finding_ids.includes(finding.id))
+              ?.evidence.find(item => item.kind === "source_quote")?.quote ?? undefined,
             options: currency ? ["INR", "USD", "EUR", "GBP"] : undefined,
           };
           if (questions.some(question => question.id === item.id) || additional.some(question => question.id === item.id)) continue;
@@ -149,7 +164,14 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
       setFollowups(previous => [...previous, ...additional]);
       setConfirmed(false);
       if (next.length) goTo(next[0].id);
-    } catch (err) { if (!abort.signal.aborted) setError(err instanceof Error ? err.message : "Could not review the answers. Please retry."); }
+      else if (continueWithoutQuestions) continueWithoutQuestions();
+      else if (technicalOnly) setError("No additional technical decisions were identified from the details shared so far.");
+    } catch (err) {
+      if (!abort.signal.aborted) {
+        setError(err instanceof Error ? err.message : "Could not review the answers. Please retry.");
+        continueWithoutQuestions?.();
+      }
+    }
     finally { if (!abort.signal.aborted) setChecking(false); }
   };
   const latestReview = analysis?.original_request === source;
@@ -185,6 +207,7 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
             <legend className="sr-only">{question.title}</legend>
             <h2 ref={heading} tabIndex={-1} className="question-title">{question.title}</h2>
             <p className="question-hint">{question.hint}</p>
+            {question.sourceQuote && <p className="mt-2 text-sm text-slate-700">From your request: <q>{question.sourceQuote}</q></p>}
             {question.id === "reservationTest" && proposedTest && <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm">{proposedTest}</p>}
             {canReadAloud && <button type="button" onClick={readQuestion} className="mt-2 text-xs font-semibold text-teal-800">Listen to question</button>}
             {question.suggestions && <div className="mt-5 flex flex-wrap gap-2" aria-label="Suggested goals">{question.suggestions.map(suggestion => <button key={suggestion} type="button" className="filter-chip" onClick={() => {
@@ -199,7 +222,12 @@ export function WebsiteIntake({ disabled, onAdd, onGenerate }: { disabled: boole
             <label className={question.options ? "mt-5 block text-xs text-slate-500" : "sr-only"} htmlFor="discovery-answer">{question.options ? "Add a detail or describe another answer (optional)" : question.title}</label>
             <textarea id="discovery-answer" aria-label={question.options ? "Additional details" : question.title} value={answers[question.options ? `${question.id}:notes` : question.id]?.[0] ?? ""} onChange={e => updateAnswerText(e.target.value)} maxLength={700} rows={question.options ? 2 : 4} placeholder={question.options ? "Anything else we should know?" : "Tell us in your own words…"} className="discovery-answer" />
             <VoiceInput key={question.id} answerId="discovery-answer" disabled={busy} onTranscript={updateAnswerText} />
-            <div className="conversation-navigation"><button type="button" disabled={index === 0} onClick={() => setQuestionId(questions[index - 1].id)} className="quiet-button">Back</button><div className="flex gap-2"><button type="button" onClick={() => { update(["To be confirmed"]); next(); }} className="quiet-button">Decide later</button><button type="button" disabled={!valuesFor(question.id).some(v => v.trim()) || (question.id === "reservationTest" && answers.reservationTest?.[0] === "Use my own test" && !answers["reservationTest:notes"]?.[0]?.trim())} onClick={next} className="primary-button">{index === questions.length - 1 ? "Check answers" : "Continue"}<span aria-hidden="true"> →</span></button></div></div>
+            {question.id === "features" && answers.idea?.[0]?.trim() && (
+              <button type="button" className="secondary-button mt-3" onClick={() => void checkGaps(true)}>
+                {checking ? "Checking technical details…" : "Check technical details"}
+              </button>
+            )}
+            <div className="conversation-navigation"><button type="button" disabled={index === 0} onClick={() => setQuestionId(questions[index - 1].id)} className="quiet-button">Back</button><div className="flex gap-2"><button type="button" onClick={() => { update(["To be confirmed"]); next(); }} className="quiet-button">Decide later</button><button type="button" disabled={!valuesFor(question.id).some(v => v.trim()) || (question.id === "reservationTest" && answers.reservationTest?.[0] === "Use my own test" && !answers["reservationTest:notes"]?.[0]?.trim())} onClick={continueInterview} className="primary-button">{index === questions.length - 1 ? "Check answers" : "Continue"}<span aria-hidden="true"> →</span></button></div></div>
           </fieldset>}
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
         </div>

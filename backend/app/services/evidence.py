@@ -15,6 +15,20 @@ from app.schemas.brief import (
 
 _NUMBER_OR_DATE_RE = re.compile(r"\b\d+(?:[.,:/-]\d+)*\b")
 _CURRENCY_RE = re.compile(r"(?:[$₹€£]\s*\d[\d,.]*|\b(?:USD|INR|EUR|GBP)\s*\d[\d,.]*)", re.IGNORECASE)
+_QUALIFIED_CLAIM = re.compile(r"\b(?:maybe|might|could|may|optionally|optional|consider|undecided|if|unless)\b", re.I)
+
+
+def _complete_claim_context(source: str, evidence: Evidence) -> bool:
+    assert evidence.start is not None and evidence.end is not None and evidence.quote is not None
+    before = re.split(r"[.!?;\r\n]", source[:evidence.start])[-1]
+    after = "" if evidence.quote.rstrip().endswith((".", "!", "?", ";")) else re.split(
+        r"[.!;\r\n]", source[evidence.end:], maxsplit=1,
+    )[0]
+    return not (
+        _QUALIFIED_CLAIM.search(before + evidence.quote + after)
+        or re.search(r"\b(?:no|not|never|without|don't)\b", before, re.I)
+        or "?" in evidence.quote + after
+    )
 
 
 @dataclass
@@ -55,6 +69,9 @@ def _numbers_and_amounts_grounded(claim_text: str, verified_quotes: list[str]) -
 def verify_candidate_findings(
     original_request: str,
     candidates: list[CandidateFinding],
+    *,
+    answer_sections: list[tuple[int, str]] | None = None,
+    extractive: bool = False,
 ) -> VerificationResult:
     """Verify candidate quotes against original_request and downgrade/log unsupported claims."""
     verified_findings: list[Finding] = []
@@ -67,12 +84,18 @@ def verify_candidate_findings(
         ambiguous = False
 
         for q in cand.quotes:
-            located = locate_exact_quote(original_request, q)
-            if located is None:
+            sections = answer_sections if answer_sections is not None else [(0, original_request)]
+            locations = [
+                (offset + start, offset + end, repeated)
+                for offset, section in sections
+                if (location := locate_exact_quote(section, q)) is not None
+                for start, end, repeated in [location]
+            ]
+            if not locations:
                 missing_quotes.append(q)
             else:
-                start, end, is_ambig = located
-                if is_ambig:
+                start, end, is_ambig = locations[0]
+                if is_ambig or len(locations) > 1:
                     ambiguous = True
                 verified_evidence.append(
                     Evidence(
@@ -142,15 +165,39 @@ def verify_candidate_findings(
             category = FindingCategory.UNCLEAR
             state = FindingState.NEEDS_REVIEW
 
+        title, description, rationale = cand.title, cand.description, cand.rationale
+        if extractive:
+            title = cand.field_id.replace("_", " ").replace("-", " ").capitalize()
+            quotes = [item.quote for item in verified_evidence if item.quote]
+            exact_evidence = [
+                item for item in verified_evidence
+                if item.quote and description.strip().casefold() == item.quote.strip().casefold()
+                and _complete_claim_context(original_request, item)
+            ]
+            if category == FindingCategory.CONFIRMED and not exact_evidence:
+                category = FindingCategory.UNCLEAR
+                state = FindingState.NEEDS_REVIEW
+                review_items.append(ReviewItem(
+                    id=f"rev-extractive-{idx}", code="SEMANTIC_REVIEW",
+                    message="A provider interpretation was replaced with the source wording for stakeholder review.",
+                    related_finding_id=finding_id,
+                ))
+            if category == FindingCategory.CONFIRMED:
+                verified_evidence = exact_evidence
+                description = exact_evidence[0].quote[:500]
+            else:
+                description = " / ".join(quotes)[:500]
+            rationale = "Source wording retained for review." if category == FindingCategory.UNCLEAR else ""
+
         verified_findings.append(
             Finding(
                 id=finding_id,
                 category=category,
                 state=state,
                 field_id=cand.field_id,
-                title=cand.title,
-                description=cand.description,
-                rationale=cand.rationale,
+                title=title,
+                description=description,
+                rationale=rationale,
                 evidence=verified_evidence[:4],
                 conflict_group_id=cand.conflict_group_id,
             )

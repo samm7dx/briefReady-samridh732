@@ -799,6 +799,11 @@ export function BriefWorkspace() {
                         </span>
                       )}
                     </div>
+                    {q.id.startsWith("q-technical-") && workspace.findings
+                      .filter(finding => q.linked_finding_ids.includes(finding.id))
+                      .flatMap(finding => finding.evidence)
+                      .filter(evidence => evidence.kind === "source_quote")
+                      .map(evidence => <p key={evidence.start} className="mb-2 text-xs text-slate-700">From the request: <q>{evidence.quote}</q></p>)}
                     <input
                       aria-label={`Edit question ${q.id}`}
                       type="text"

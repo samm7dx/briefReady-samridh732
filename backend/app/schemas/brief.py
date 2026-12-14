@@ -231,7 +231,19 @@ class CandidateFinding(StrictModel):
     conflict_group_id: Id | None = None
 
 
+class CandidateTechnicalGap(StrictModel):
+    """A model can nominate a catalogue decision, with a source quote, for review."""
+
+    decision_id: Id
+    quote: Annotated[str, StringConstraints(min_length=8, max_length=360)]
+
+
+class TechnicalGapExtraction(StrictModel):
+    technical_gaps: list[CandidateTechnicalGap] = Field(max_length=8)
+
+
 class CandidateExtraction(StrictModel):
     """Untrusted structured extraction returned by a StructuredBriefProvider."""
 
     findings: list[CandidateFinding] = Field(max_length=60)
+    technical_gaps: list[CandidateTechnicalGap] = Field(default_factory=list, max_length=8)

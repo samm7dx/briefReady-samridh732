@@ -17,8 +17,9 @@ from app.services.brief_details import enrich_brief
 from app.services.composer import compose_brief_response
 from app.services.evidence import verify_candidate_findings
 from app.services.guided import guided_findings, guided_open_decisions
-from app.services.input_guard import validate_and_prepare_input
+from app.services.input_guard import source_answer_sections, validate_and_prepare_input
 from app.services.rules_engine import apply_deterministic_rules
+from app.services.technical_discovery import settled_technical_decisions, technical_findings
 from app.services.workflow_conflicts import overlaps_workflow_rule, review_workflow_rules
 
 
@@ -99,19 +100,32 @@ async def run_analysis_pipeline(
         max_chars=max_chars,
         max_bytes=max_bytes,
     )
+    sections = source_answer_sections(prepared.original_request, request.guided_answers)
+    stakeholder_text = prepared.original_request
+    if request.guided_answers:
+        # Preserve source offsets while preventing UI questions from supplying rule evidence.
+        masked = ["\n" if char == "\n" else " " for char in stakeholder_text]
+        for offset, text in sections:
+            masked[offset:offset + len(text)] = text
+        stakeholder_text = "".join(masked)
     workflow_findings, workflow_alternatives = review_workflow_rules(
-        prepared.original_request, request.workflow_resolutions,
+        stakeholder_text, request.workflow_resolutions,
     )
+    explicit_answers = guided_findings(prepared.original_request, request.guided_answers)
+    local_technical = technical_findings(prepared.original_request, request.guided_answers, explicit_answers)
     extraction_input = ProviderExtractionInput(
         delimited_text=prepared.delimited_text,
         client_language=prepared.client_language,
         output_language=prepared.output_language,
         question_language=prepared.question_language,
         timeout_seconds=timeout_seconds,
+        settled_decision_ids=settled_technical_decisions([*explicit_answers, *local_technical]),
     )
     candidates = await _call_provider_with_retry(provider, extraction_input, timeout_seconds)
-    verification = verify_candidate_findings(prepared.original_request, candidates.findings)
-    explicit_answers = guided_findings(prepared.original_request, request.guided_answers)
+    verification = verify_candidate_findings(
+        prepared.original_request, candidates.findings, answer_sections=sections,
+        extractive=provider.extractive_evidence,
+    )
     provider_findings = [
         finding for finding in verification.findings
         if finding.category != "confirmed" or not any(
@@ -127,7 +141,9 @@ async def run_analysis_pipeline(
           if not overlaps_workflow_rule(finding, workflow_alternatives)),
         *guided_open_decisions(request.guided_answers),
     ]
-    ruled_findings = apply_deterministic_rules(
-        prepared.original_request, enrich_brief(prepared.original_request, request.guided_answers, grounded),
-    )
+    enriched = enrich_brief(prepared.original_request, request.guided_answers, grounded)
+    technical = technical_findings(
+        prepared.original_request, request.guided_answers, enriched, candidates.technical_gaps,
+    ) if candidates.technical_gaps else local_technical
+    ruled_findings = apply_deterministic_rules(stakeholder_text, [*enriched, *technical])
     return compose_brief_response(prepared, ruled_findings, verification.review_items)

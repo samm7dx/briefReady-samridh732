@@ -4,7 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from app.schemas.brief import GenerateBriefRequest
+from app.schemas.brief import GenerateBriefRequest, GuidedAnswers
 from app.schemas.errors import BriefReadyAPIError
 
 _DELIM_START = "<<<CLIENT_REQUEST_START>>>"
@@ -21,6 +21,23 @@ class PreparedInput:
     client_language: str
     output_language: str
     question_language: str
+
+
+def source_answer_sections(source: str, guided: GuidedAnswers | None) -> list[tuple[int, str]]:
+    """Keep verbatim stakeholder answers and their source offsets, excluding UI prompts."""
+    if guided is None:
+        return [(0, source)]
+    sections = []
+    offset = len("Client discovery answers")
+    for entry in guided.answers:
+        offset += len(entry.question) + 3
+        sections.append((offset, entry.answer))
+        offset += len(entry.answer)
+    marker = "\n\nClient clarification:\n"
+    if source[offset:].startswith(marker):
+        offset += len(marker)
+        sections.append((offset, source[offset:]))
+    return sections
 
 
 def validate_and_prepare_input(

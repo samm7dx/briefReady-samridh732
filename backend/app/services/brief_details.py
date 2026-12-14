@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.schemas.brief import Evidence, Finding, FindingCategory, FindingState, GuidedAnswers
+from app.services.input_guard import source_answer_sections
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,79 @@ class Detail:
     features: tuple[str, ...] = ()
 
 
+_WEATHER_PROJECT = r"\b(?:weather (?:forecast(?:ing)? )?|forecast(?:ing)? )(?:app|website|site|dashboard)\b|मौसम (?:का |की )?(?:ऐप|वेबसाइट|डैशबोर्ड)"
+_WEATHER_FORECAST = r"\b(?:forecasts?|hourly outlook|daily outlook)\b"
+_WEATHER_ALERTS = r"\b(?:weather alerts?|severe weather warnings?|rain alerts?|storm alerts?)\b"
+_WEATHER_DEVICE = r"\b(?:use|detect) (?:the |my |their |user['’]s )?(?:current|device) location\b"
+_WEATHER_DETAILS = {
+    "detail-weather-location": Detail(
+        "Weather location selection", "How should users choose a location?",
+        "Determines whether location permission or a place search is needed.",
+        answer=r"\b(?:search by (?:city|postcode|postal code|zip code)|(?:use|detect) (?:the |my |their |user['’]s )?(?:current|device) location|manual location search)\b",
+        guided_id="weatherLocation",
+    ),
+    "detail-weather-location-fallback": Detail(
+        "Location permission fallback", "What should happen if location access is denied?",
+        "Defines how a user can get weather without granting location permission.",
+        answer=r"\b(?:if|when) (?:location (?:access|permission) is denied|users deny location),? (?:allow|show|use|fall back to) (?:a )?(?:city search|manual search|default city)\b",
+        guided_id="weatherLocationFallback",
+    ),
+    "detail-weather-coverage": Detail(
+        "Weather coverage", "Which areas should the weather app cover at launch?",
+        "Determines which regions the weather and place data must cover.",
+        answer=r"\b(?:worldwide|globally)\b|\b(?i:cover(?:age (?:is|includes))?|launch in|weather app for|forecasts? for) (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+){0,3})(?=[\s,.;!?]|$)",
+        guided_id="weatherCoverage",
+    ),
+    "detail-weather-horizon": Detail(
+        "Forecast horizon", "How far ahead should people see forecasts?",
+        "Sets how much forecast data the app needs to display.",
+        trigger=_WEATHER_FORECAST,
+        answer=r"\b(?:\d+[ -]day forecasts?|forecasts? for (?:the next )?\d+ days?|next \d+ days? of forecasts?)\b",
+        guided_id="weatherHorizon",
+        features=("Forecasts",),
+    ),
+    "detail-weather-provider": Detail(
+        "Weather data source", "Where should the weather data come from?",
+        "Identifies the source whose coverage, refresh limits, and terms the developer must check.",
+        answer=r"\b(?:use|(?:data|forecasts?) from|powered by) (?:the )?(?:OpenWeather(?:Map)?|WeatherAPI(?:\.com)?|Open-Meteo|Visual Crossing|AccuWeather)\b",
+        guided_id="weatherProvider",
+    ),
+    "detail-weather-refresh": Detail(
+        "Weather refresh interval", "How often should the app refresh weather data?",
+        "Sets the expected data freshness and affects the number of provider requests.",
+        answer=r"\b(?:refresh|update)(?:es|s)? (?:the )?(?:weather data )?every \d+ (?:minutes?|hours?)\b",
+        guided_id="weatherRefresh",
+    ),
+    "detail-weather-alert-rule": Detail(
+        "Weather alert trigger", "What should trigger a weather alert?",
+        "Defines the event or threshold that generates a notification.",
+        trigger=_WEATHER_ALERTS,
+        answer=r"\b(?:rain (?:chance|probability) (?:exceeds|is above) \d+%|official severe weather warnings? only)",
+        guided_id="weatherAlertRule",
+        features=("Weather alerts",),
+    ),
+    "detail-weather-alert-channel": Detail(
+        "Weather alert delivery", "How should users receive weather alerts?",
+        "Determines whether alerts need a notification or messaging integration.",
+        trigger=_WEATHER_ALERTS,
+        answer=r"\b(?:send (?:weather )?alerts? (?:by|via) (?:push notifications?|email|SMS)|show alerts? in(?:-app| the app))\b",
+        guided_id="weatherAlertChannel",
+        features=("Weather alerts",),
+    ),
+    "detail-weather-unavailable": Detail(
+        "Unavailable weather data", "What should the app show if weather data is unavailable?",
+        "Defines the error experience and whether stale data may be shown.",
+        answer=r"\b(?:show (?:the )?last (?:data|forecast) with (?:its |the )?update time|show unavailable and offer (?:a )?retry)\b",
+        guided_id="weatherUnavailable",
+    ),
+}
+WEATHER_QUESTION_ORDER = {
+    field: index - len(_WEATHER_DETAILS) for index, field in enumerate(_WEATHER_DETAILS)
+}
+
+
 DETAILS = {
+    **_WEATHER_DETAILS,
     "detail-project-goal": Detail(
         "Project goal", "What should this project help people do?",
         "Sets the outcome the project should support.", guided_id="idea",
@@ -29,6 +102,22 @@ DETAILS = {
         "Target audience", "Who is this for?",
         "Identifies who needs to use the first release.", guided_id="users",
     ),
+    "detail-current-process": Detail("Current process", "How do people do this today?",
+        "Identifies the process the new application replaces.", guided_id="current"),
+    "detail-workflow-trigger": Detail("Workflow trigger", "What starts the process?",
+        "Defines what creates a new workflow instance.", guided_id="trigger"),
+    "detail-workflow-steps": Detail("Workflow steps", "What happens after that?",
+        "Records the stakeholder's example from start to finish.", guided_id="workflow"),
+    "detail-records": Detail("Data and records", "What information should the app remember?",
+        "Identifies the information the developer must store or retrieve.", guided_id="records"),
+    "detail-exception-handling": Detail("Exception handling", "What should happen if something goes wrong?",
+        "Defines what users should see or do when a normal workflow fails.", guided_id="exceptions"),
+    "detail-integration-requirement": Detail("Integration requirements", "Does the app need to work with tools you already use?",
+        "Identifies which external tools the project depends on.", guided_id="integrations"),
+    "detail-integration-contract": Detail("Integration data", "Which tools should connect, and what should they share?",
+        "Records the systems and information involved in an integration.", guided_id="integrationDetails"),
+    "detail-release-priority": Detail("Release priorities", "What must work on day one?",
+        "Separates launch essentials from later work.", guided_id="priority"),
     "detail-catalogue-filters": Detail(
         "Catalogue filters", "Which filters should shoppers use to find a product?",
         "Determines catalogue fields and search behavior.",
@@ -227,30 +316,19 @@ _OWNERSHIP = (
 )
 
 
-def _sections(source: str, guided: GuidedAnswers | None) -> list[tuple[int, str]]:
-    if guided is None:
-        return [(0, source)]
-    offset = len("Client discovery answers")
-    sections = []
-    for entry in guided.answers:
-        start = offset + len(entry.question) + 3
-        sections.append((start, entry.answer))
-        offset = start + len(entry.answer)
-    marker = "\n\nClient clarification:\n"
-    if source[offset:].startswith(marker):
-        start = offset + len(marker)
-        sections.append((start, source[start:]))
-    return sections
-
-
-def _quote(sections: list[tuple[int, str]], pattern: str) -> Evidence | None:
+def _quote(sections: list[tuple[int, str]], pattern: str, *, weather: bool = False) -> Evidence | None:
     if not pattern:
         return None
     for offset, text in sections:
         for match in re.finditer(pattern, text, re.I):
             before = re.split(r";|\r?\n|(?<=[.!?])\s+", text[:match.start()])[-1]
             after = re.split(r"[.;!\r\n]", text[match.end():], maxsplit=1)[0]
-            if ("?" in after or _QUALIFIED.search(before) or _QUALIFIED.search(after[:40])
+            qualified_after = (
+                re.match(r"^\s+(?:(?:is|are|would be)\s+)?(?:optional|undecided|not (?:needed|required))\b", after, re.I)
+                if weather else _QUALIFIED.search(after[:40])
+            )
+            if ("?" in after or _QUALIFIED.search(before) or qualified_after
+                or (weather and re.search(r"\b(?:without|avoid|skip)\b", before, re.I))
                 or _META_INSTRUCTION.search(before + match.group() + after)):
                 continue
             return Evidence(
@@ -280,7 +358,7 @@ def _decision(field: str, label: str, evidence: Evidence | None, *, unclear: boo
 
 
 def enrich_brief(source: str, guided: GuidedAnswers | None, findings: list[Finding]) -> list[Finding]:
-    sections = _sections(source, guided)
+    sections = source_answer_sections(source, guided)
     answers = {entry.question_id: entry.answer.split("\n", 1)[0] for entry in guided.answers} if guided else {}
     explicit = {f.field_id for f in findings if f.category != FindingCategory.MISSING}
     additions = []
@@ -293,6 +371,12 @@ def enrich_brief(source: str, guided: GuidedAnswers | None, findings: list[Findi
         additions.append(_decision(field, "Budget currency unclear" if unclear else label, evidence, unclear=unclear))
 
     features = answers.get("features", "").split(", ")
+    weather = _quote(sections, _WEATHER_PROJECT, weather=True) is not None
+    weather_location = answers.get("weatherLocation")
+    uses_device_location = (
+        weather_location in {"Use device location", "Both search and device location"}
+        if weather_location else bool(_quote(sections, _WEATHER_DEVICE, weather=True))
+    )
     booking_mode = answers.get("serviceConfirmation", "")
     if not booking_mode:
         booking_mode = (
@@ -320,6 +404,15 @@ def enrich_brief(source: str, guided: GuidedAnswers | None, findings: list[Findi
         "detail-approval-condition": approval_mode == "Automatic by rule",
     }
     for field, detail in DETAILS.items():
+        if field in _WEATHER_DETAILS:
+            if not weather or field in explicit or (field == "detail-weather-location-fallback" and not uses_device_location):
+                continue
+            if detail.features and not (
+                any(feature in features for feature in detail.features) or _quote(sections, detail.trigger, weather=True)
+            ):
+                continue
+            additions.append(_decision(field, detail.label, _quote(sections, detail.answer, weather=True)))
+            continue
         if field == "detail-event-waitlist" and "eventCapacity" in answers and answers["eventCapacity"] != "Open a waitlist":
             continue
         if field == "detail-access-roles" and any(item.field_id.startswith("workflow-access-") for item in findings):
