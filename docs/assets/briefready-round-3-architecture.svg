@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="684" viewBox="0 0 1140 684" role="img" aria-labelledby="title desc">
+  <title id="title">BriefReady system architecture</title>
+  <desc id="desc">The browser collects a guided transcript or pasted request. FastAPI validates the request, uses a mock or optional Gemini provider, and verifies evidence and workflow rules. The API returns a single brief response. The browser compares revisions and presents a Client Brief and Developer Brief for copy or print.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8z" fill="#386457"/>
+    </marker>
+    <style>
+      .title { font: 700 32px system-ui, sans-serif; fill: #162d2a }
+      .lane { font: 700 13px ui-monospace, monospace; letter-spacing: 1px; fill: #315f52 }
+      .head { font: 700 18px system-ui, sans-serif; fill: #162d2a }
+      .body { font: 15px system-ui, sans-serif; fill: #435751 }
+      .note { font: 13px ui-monospace, monospace; fill: #315f52 }
+      .card { fill: #fffdf6; stroke: #bdc9bc; stroke-width: 1.3 }
+      .line { fill: none; stroke: #386457; stroke-width: 2; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1140" height="684" rx="22" fill="#f7f4e9"/>
+  <text x="42" y="52" class="title">BriefReady system architecture</text>
+  <text x="42" y="81" class="body">The source stays attached to the decisions it supports.</text>
+
+  <rect x="30" y="105" width="1080" height="149" rx="14" fill="#eaf0e7"/>
+  <text x="48" y="132" class="lane">BROWSER / NEXT.JS + REACT</text>
+  <rect x="48" y="149" width="319" height="79" rx="9" class="card"/>
+  <text x="65" y="177" class="head">Client intake</text>
+  <text x="65" y="201" class="body">Guided questions or pasted text</text>
+  <rect x="411" y="149" width="319" height="79" rx="9" class="card"/>
+  <text x="428" y="177" class="head">Project Notebook</text>
+  <text x="428" y="201" class="body">Local answers, gaps and dependencies</text>
+  <rect x="774" y="149" width="319" height="79" rx="9" class="card"/>
+  <text x="791" y="177" class="head">Submit the source</text>
+  <text x="791" y="201" class="body">Text, optional answer IDs and rule choices</text>
+  <path d="M367 188h42" class="line"/>
+  <path d="M730 188h42" class="line"/>
+
+  <rect x="30" y="291" width="1080" height="176" rx="14" fill="#edeee3"/>
+  <text x="48" y="318" class="lane">RENDER / DOCKER / FASTAPI</text>
+  <text x="51" y="449" class="note">FastAPI serves the static frontend and API on one HTTPS origin.</text>
+  <path d="M933 228v107" class="line"/>
+  <text x="690" y="278" class="note">POST /api/v1/briefs/generate</text>
+  <rect x="774" y="337" width="319" height="89" rx="9" class="card"/>
+  <text x="791" y="366" class="head">Validate input</text>
+  <text x="791" y="390" class="body">Pydantic contract and transcript checks</text>
+  <text x="791" y="411" class="body">Validate conflict selections against source</text>
+  <rect x="411" y="337" width="319" height="89" rx="9" class="card"/>
+  <text x="428" y="366" class="head">Extract candidate findings</text>
+  <text x="428" y="390" class="body">Deterministic mock or optional Gemini</text>
+  <text x="428" y="411" class="body">Only Gemini uses an external model API</text>
+  <rect x="48" y="337" width="319" height="89" rx="9" class="card"/>
+  <text x="65" y="366" class="head">Verify and compose</text>
+  <text x="65" y="390" class="body">Exact quotes, offsets and scoped rules</text>
+  <text x="65" y="411" class="body">Findings, checklist and ranked questions</text>
+  <path d="M774 381h-42" class="line"/>
+  <path d="M411 381h-42" class="line"/>
+
+  <rect x="30" y="507" width="1080" height="148" rx="14" fill="#eaf0e7"/>
+  <text x="264" y="534" class="lane">BROWSER / REVIEW AND HANDOFF</text>
+  <path d="M208 426v124" class="line"/>
+  <text x="227" y="490" class="note">Evidence-linked JSON response</text>
+  <rect x="48" y="552" width="319" height="79" rx="9" class="card"/>
+  <text x="65" y="580" class="head">Review the brief</text>
+  <text x="65" y="604" class="body">Source highlights and client rule choices</text>
+  <rect x="411" y="552" width="319" height="79" rx="9" class="card"/>
+  <text x="428" y="580" class="head">Compare revisions</text>
+  <text x="428" y="604" class="body">Flag changed evidence in the open tab</text>
+  <rect x="774" y="552" width="319" height="79" rx="9" class="card"/>
+  <text x="791" y="580" class="head">Copy or print</text>
+  <text x="791" y="604" class="body">Client Brief or Developer Brief</text>
+  <path d="M367 591h42" class="line"/>
+  <path d="M730 591h42" class="line"/>
+</svg>

@@ -13,7 +13,7 @@ Updates are manual. After pushing a fix, open the service in Render and choose *
 ## Check it as a judge
 
 1. Open the service URL in an incognito window. In a second tab, open the same URL with `/health` appended and check for `"status":"ok"` and `"provider":"mock"`.
-2. Back in the app, paste “Build a website where customers can browse thrifted jackets and reserve one before paying.” Generate a brief. Check that the brief displays findings and follow-up questions, and that you can edit the draft. Use the [guided demo](../README.md#try-the-guided-demo) to verify the interview flow too.
+2. Back in the app, paste “Build a website where customers can browse thrifted jackets and reserve one before paying.” Generate a brief. Check that the brief displays findings and follow-up questions, and that you can edit the draft. Use the [end-to-end workflow](../README.md#end-to-end-workflow) to verify the interview flow too.
 3. Describe the deployed provider accurately in the Round 2 form. In mock mode, brief generation uses deterministic rules.
 
 Render Free services sleep after 15 minutes without traffic. The first visit after idle can take about a minute. Render's free usage allowances are shared across the workspace. [Render Free plan limits](https://render.com/docs/free)
